@@ -239,11 +239,24 @@
     }
     .answer-blur { filter: blur(7px); user-select: none; cursor: pointer; }
 
+    .broadcast-control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(9, 13, 22, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
     .q-nav-grid {
       display: grid;
       grid-template-columns: 1fr 2fr;
       gap: 8px;
-      margin-top: 12px;
+      margin-top: 10px;
     }
 
     /* Winner Box */
@@ -598,10 +611,7 @@
             <span id="homeQCounter" style="background:var(--primary); padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800;">لا توجد أسئلة</span>
             <span id="homeQCategory" class="cat-tag hidden">عام</span>
           </div>
-          <div style="display:flex; gap:6px;">
-            <button id="broadcastToggleBtn" class="btn-success btn-sm" onclick="toggleQuestionBroadcast()" title="إظهار أو إخفاء السؤال على شاشة اللاعبين">📡 معروض للاعبين</button>
-            <button class="btn-dark btn-sm" onclick="toggleAnswerBlur()" title="إخفاء/إظهار الإجابة">👁️ الإجابة</button>
-          </div>
+          <button class="btn-dark btn-sm" onclick="toggleAnswerBlur()" title="إخفاء/إظهار الإجابة">👁️ الإجابة</button>
         </div>
 
         <div id="homeQuestionBody">
@@ -609,6 +619,17 @@
           <div id="homeAnswerBox" class="answer-box hidden">
             ✅ الإجابة: <span id="homeAnswerText">---</span>
           </div>
+
+          <!-- Admin Control Bar for Showing/Hiding Question on Player Screens -->
+          <div id="broadcastControlBar" class="broadcast-control-bar hidden">
+            <span id="broadcastStatusLabel" style="font-size:13px; color:var(--muted); font-weight:700;">
+              🙈 السؤال مخفي حالياً عن شاشة اللاعبين
+            </span>
+            <button id="broadcastToggleBtn" class="btn-primary btn-sm" onclick="toggleQuestionBroadcast()">
+              👁️ عرض السؤال للاعبين
+            </button>
+          </div>
+
           <div id="homeQNav" class="q-nav-grid hidden">
             <button class="btn-dark" onclick="prevQuestion()">➡️ السابق</button>
             <button class="btn-primary" onclick="nextQuestionAndReset()">التالي + تصفير الجرس ⬅️</button>
@@ -806,7 +827,7 @@
         نقاطك الحالية: <span id="myScore" class="score-badge" style="margin-right:4px;">0</span>
       </div>
 
-      <!-- Live Question Display for Player (Question Only - No Answer) -->
+      <!-- Live Question Display for Player (Controlled by Admin) -->
       <div id="playerQuestionBox" class="player-question-box hidden">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
           <span id="playerQCounter" style="font-size:12px; color:#93c5fd; font-weight:800;">السؤال الحالي</span>
@@ -937,7 +958,9 @@
   let isTimeExpired = false;
   let adminInitialized = false;
   let playerInitialized = false;
-  let broadcastQuestionToPlayers = true;
+
+  // القيمة الافتراضية false (مخفي عن اللاعبين حتى يفعّلها الأدمن)
+  let broadcastQuestionToPlayers = false;
 
   let questionsBank = JSON.parse(localStorage.getItem("ai_questions_bank") || "[]");
   let currentQuestionIndex = parseInt(localStorage.getItem("ai_question_index") || "0", 10);
@@ -1043,7 +1066,29 @@
     }
   });
 
-  // ==================== SYNC ACTIVE QUESTION TO PLAYERS (QUESTION ONLY) ====================
+  // ==================== ADMIN CONTROL FOR SHOWING QUESTION TO PLAYERS ====================
+  function updateBroadcastUI() {
+    const btn = document.getElementById("broadcastToggleBtn");
+    const label = document.getElementById("broadcastStatusLabel");
+    if (!btn || !label) return;
+
+    if (broadcastQuestionToPlayers) {
+      btn.className = "btn-danger btn-sm";
+      btn.innerText = "🙈 إخفاء عن اللاعبين";
+      label.innerHTML = '<span style="color:#34d399;">📡 السؤال ظاهر الآن عند اللاعبين</span>';
+    } else {
+      btn.className = "btn-success btn-sm";
+      btn.innerText = "👁️ عرض السؤال للاعبين";
+      label.innerHTML = '🙈 السؤال مخفي حالياً عن شاشة اللاعبين';
+    }
+  }
+
+  roomRef.child("settings/showQuestionToPlayers").on("value", function(snap) {
+    broadcastQuestionToPlayers = (snap.val() === true);
+    updateBroadcastUI();
+    syncActiveQuestionToFirebase();
+  });
+
   function syncActiveQuestionToFirebase() {
     if (!questionsBank.length || !broadcastQuestionToPlayers) {
       roomRef.child("activeQuestion").set(null);
@@ -1054,7 +1099,6 @@
       roomRef.child("activeQuestion").set(null);
       return;
     }
-    // نرسل نص السؤال والتصنيف والرقم فقط - بدون الإجابة إطلاقاً
     roomRef.child("activeQuestion").set({
       q: qObj.q,
       cat: qObj.cat || "عام",
@@ -1065,18 +1109,8 @@
   }
 
   function toggleQuestionBroadcast() {
-    broadcastQuestionToPlayers = !broadcastQuestionToPlayers;
-    const btn = document.getElementById("broadcastToggleBtn");
-    if (btn) {
-      if (broadcastQuestionToPlayers) {
-        btn.className = "btn-success btn-sm";
-        btn.innerText = "📡 معروض للاعبين";
-      } else {
-        btn.className = "btn-dark btn-sm";
-        btn.innerText = "🙈 مخفي عن اللاعبين";
-      }
-    }
-    syncActiveQuestionToFirebase();
+    const nextState = !broadcastQuestionToPlayers;
+    roomRef.child("settings/showQuestionToPlayers").set(nextState);
   }
 
   // ==================== ANTI-DUPLICATE & DIVERSE GENERATORS ====================
@@ -1457,6 +1491,7 @@
     const homeQText = document.getElementById("homeQuestionText");
     const homeAnsBox = document.getElementById("homeAnswerBox");
     const homeAnsText = document.getElementById("homeAnswerText");
+    const broadcastBar = document.getElementById("broadcastControlBar");
     const homeNav = document.getElementById("homeQNav");
     const homeEmptyBtn = document.getElementById("homeEmptyQBtn");
 
@@ -1468,6 +1503,7 @@
       homeCat.classList.add("hidden");
       homeQText.innerText = "لم يتم توليد أسئلة بعد..";
       homeAnsBox.classList.add("hidden");
+      broadcastBar.classList.add("hidden");
       homeNav.classList.add("hidden");
       homeEmptyBtn.classList.remove("hidden");
       syncActiveQuestionToFirebase();
@@ -1480,6 +1516,7 @@
     if (listWrapper) listWrapper.classList.remove("hidden");
     homeCat.classList.remove("hidden");
     homeAnsBox.classList.remove("hidden");
+    broadcastBar.classList.remove("hidden");
     homeNav.classList.remove("hidden");
     homeEmptyBtn.classList.add("hidden");
 
@@ -1490,6 +1527,7 @@
     homeAnsText.innerText = currentQ.a;
     homeAnsBox.classList.toggle("answer-blur", hideAnswers);
 
+    updateBroadcastUI();
     syncActiveQuestionToFirebase();
 
     if (listEl) {
@@ -1858,7 +1896,6 @@
       document.getElementById("myScore").innerText = p.score;
     });
 
-    // الاستماع للسؤال الحالي وعرضه للاعب (السؤال فقط بدون الإجابة)
     roomRef.child("activeQuestion").on("value", function(snap) {
       const qData = snap.val();
       const qBox = document.getElementById("playerQuestionBox");
