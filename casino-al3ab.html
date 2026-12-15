@@ -485,22 +485,38 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 24px;
-      padding: 24px 16px;
+      padding: 20px 16px;
       text-align: center;
-      max-width: 440px;
-      margin: 12px auto;
+      max-width: 460px;
+      margin: 8px auto;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .player-question-box {
+      background: linear-gradient(160deg, #172554, #0b1120);
+      border: 1.5px solid rgba(59, 130, 246, 0.5);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 16px;
+      text-align: right;
+    }
+    .player-question-text {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.6;
+      color: #fff;
+      margin: 8px 0 0 0;
+      word-wrap: break-word;
     }
     .buzzer-wrapper {
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      margin: 24px 0;
+      margin: 22px 0;
     }
     #buzzerBtn {
-      width: 215px;
-      height: 215px;
+      width: 210px;
+      height: 210px;
       border-radius: 50%;
       background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 55%, #7f1d1d);
       box-shadow: 0 14px 0 #7f1d1d, 0 22px 40px rgba(239, 68, 68, 0.45);
@@ -582,7 +598,10 @@
             <span id="homeQCounter" style="background:var(--primary); padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800;">لا توجد أسئلة</span>
             <span id="homeQCategory" class="cat-tag hidden">عام</span>
           </div>
-          <button class="btn-dark btn-sm" onclick="toggleAnswerBlur()" title="إخفاء/إظهار الإجابة">👁️ الإجابة</button>
+          <div style="display:flex; gap:6px;">
+            <button id="broadcastToggleBtn" class="btn-success btn-sm" onclick="toggleQuestionBroadcast()" title="إظهار أو إخفاء السؤال على شاشة اللاعبين">📡 معروض للاعبين</button>
+            <button class="btn-dark btn-sm" onclick="toggleAnswerBlur()" title="إخفاء/إظهار الإجابة">👁️ الإجابة</button>
+          </div>
         </div>
 
         <div id="homeQuestionBody">
@@ -787,6 +806,15 @@
         نقاطك الحالية: <span id="myScore" class="score-badge" style="margin-right:4px;">0</span>
       </div>
 
+      <!-- Live Question Display for Player (Question Only - No Answer) -->
+      <div id="playerQuestionBox" class="player-question-box hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span id="playerQCounter" style="font-size:12px; color:#93c5fd; font-weight:800;">السؤال الحالي</span>
+          <span id="playerQCategory" class="cat-tag">عام</span>
+        </div>
+        <div id="playerQuestionText" class="player-question-text">---</div>
+      </div>
+
       <div id="playerTimerBox" class="hidden" style="margin-top: 16px;">
         <div style="font-size:12px; color:var(--muted); font-weight:700;">الوقت المتبقي للإجابة</div>
         <div id="playerTimerText" class="timer-display">90</div>
@@ -909,6 +937,7 @@
   let isTimeExpired = false;
   let adminInitialized = false;
   let playerInitialized = false;
+  let broadcastQuestionToPlayers = true;
 
   let questionsBank = JSON.parse(localStorage.getItem("ai_questions_bank") || "[]");
   let currentQuestionIndex = parseInt(localStorage.getItem("ai_question_index") || "0", 10);
@@ -952,12 +981,10 @@
     }
   }
 
-  // مراقبة من هو الأدمن الحالي لحظياً على كل الأجهزة
   roomRef.child("settings/adminPlayerId").on("value", function(snap) {
     applyRoleView(snap.val() || "");
   });
 
-  // تهيئة العرض الأولي فوراً قبل وصول رد Firebase
   applyRoleView("");
 
   function setAdminPlayer(targetPlayerId) {
@@ -1015,6 +1042,42 @@
       badge.className = "conn-badge conn-err";
     }
   });
+
+  // ==================== SYNC ACTIVE QUESTION TO PLAYERS (QUESTION ONLY) ====================
+  function syncActiveQuestionToFirebase() {
+    if (!questionsBank.length || !broadcastQuestionToPlayers) {
+      roomRef.child("activeQuestion").set(null);
+      return;
+    }
+    const qObj = questionsBank[currentQuestionIndex];
+    if (!qObj) {
+      roomRef.child("activeQuestion").set(null);
+      return;
+    }
+    // نرسل نص السؤال والتصنيف والرقم فقط - بدون الإجابة إطلاقاً
+    roomRef.child("activeQuestion").set({
+      q: qObj.q,
+      cat: qObj.cat || "عام",
+      index: currentQuestionIndex + 1,
+      total: questionsBank.length,
+      updatedAt: Date.now()
+    });
+  }
+
+  function toggleQuestionBroadcast() {
+    broadcastQuestionToPlayers = !broadcastQuestionToPlayers;
+    const btn = document.getElementById("broadcastToggleBtn");
+    if (btn) {
+      if (broadcastQuestionToPlayers) {
+        btn.className = "btn-success btn-sm";
+        btn.innerText = "📡 معروض للاعبين";
+      } else {
+        btn.className = "btn-dark btn-sm";
+        btn.innerText = "🙈 مخفي عن اللاعبين";
+      }
+    }
+    syncActiveQuestionToFirebase();
+  }
 
   // ==================== ANTI-DUPLICATE & DIVERSE GENERATORS ====================
   function normalizeQ(text) {
@@ -1381,6 +1444,7 @@
   function saveQuestionsState() {
     localStorage.setItem("ai_questions_bank", JSON.stringify(questionsBank));
     localStorage.setItem("ai_question_index", String(currentQuestionIndex));
+    syncActiveQuestionToFirebase();
   }
 
   function renderQuestionsUI() {
@@ -1406,6 +1470,7 @@
       homeAnsBox.classList.add("hidden");
       homeNav.classList.add("hidden");
       homeEmptyBtn.classList.remove("hidden");
+      syncActiveQuestionToFirebase();
       return;
     }
 
@@ -1424,6 +1489,8 @@
     homeQText.innerText = currentQ.q;
     homeAnsText.innerText = currentQ.a;
     homeAnsBox.classList.toggle("answer-blur", hideAnswers);
+
+    syncActiveQuestionToFirebase();
 
     if (listEl) {
       listEl.innerHTML = "";
@@ -1615,7 +1682,6 @@
       const playerLink = baseUrl + "?player=" + id;
       const crownBadge = isThisPlayerAdmin ? '<span class="admin-crown-badge">👑 أدمن</span>' : '';
 
-      // 1) Home Page Quick Score Row
       const homeRow = document.createElement("div");
       homeRow.className = "quick-score-row";
       homeRow.innerHTML =
@@ -1630,7 +1696,6 @@
         '</div>';
       homeScoreList.appendChild(homeRow);
 
-      // 2) Players Management Row (Set Admin + WhatsApp + Copy + Delete)
       const manageRow = document.createElement("div");
       manageRow.className = "manage-player-row" + (isThisPlayerAdmin ? " is-admin-row" : "");
 
@@ -1791,6 +1856,24 @@
       localStorage.setItem("cached_name_" + id, p.name);
       document.getElementById("playerTitle").innerText = "أهلاً يا " + p.name;
       document.getElementById("myScore").innerText = p.score;
+    });
+
+    // الاستماع للسؤال الحالي وعرضه للاعب (السؤال فقط بدون الإجابة)
+    roomRef.child("activeQuestion").on("value", function(snap) {
+      const qData = snap.val();
+      const qBox = document.getElementById("playerQuestionBox");
+      const qCounter = document.getElementById("playerQCounter");
+      const qCat = document.getElementById("playerQCategory");
+      const qText = document.getElementById("playerQuestionText");
+
+      if (qData && qData.q) {
+        qBox.classList.remove("hidden");
+        qCounter.innerText = "سؤال " + (qData.index || 1) + " من " + (qData.total || 1);
+        qCat.innerText = qData.cat || "عام";
+        qText.innerText = qData.q;
+      } else {
+        qBox.classList.add("hidden");
+      }
     });
 
     roomRef.child("buzzer").on("value", function(snap) {
