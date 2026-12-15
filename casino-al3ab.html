@@ -182,6 +182,7 @@
     .btn-whatsapp { background: var(--whatsapp); color: #052e16; font-weight: 800; }
     .btn-danger { background: var(--danger); }
     .btn-warning { background: var(--warning); color: #000; }
+    .btn-admin-active { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; font-weight: 900; }
     .btn-dark { background: var(--surface-2); border: 1px solid var(--border); }
     .btn-white { background: #fff; color: #0f172a; font-weight: 800; }
     .btn-sm { padding: 7px 11px; min-height: 36px; font-size: 13px; border-radius: 10px; }
@@ -204,6 +205,19 @@
       border-radius: 999px;
       font-size: 12px;
       font-weight: 700;
+    }
+    .admin-crown-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-right: 6px;
     }
     .question-text {
       font-size: 19px;
@@ -403,19 +417,25 @@
       flex-direction: column;
       gap: 10px;
     }
+    .manage-player-row.is-admin-row {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: linear-gradient(160deg, #1c1917, #0b1120);
+    }
     .manage-player-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
     .manage-player-actions {
       display: grid;
-      grid-template-columns: 1.5fr 1fr auto;
-      gap: 8px;
+      grid-template-columns: 1.3fr 1.2fr 0.9fr auto;
+      gap: 6px;
     }
     .manage-player-actions button {
       min-height: 40px;
-      padding: 8px 10px;
+      padding: 6px 8px;
+      font-size: 13px;
     }
 
     /* Mobile Bottom Navigation Bar */
@@ -511,7 +531,7 @@
 <body>
 
 <div class="container">
-  <!-- Install App Banner (Appears automatically on supported mobile browsers) -->
+  <!-- Install App Banner -->
   <div id="installAppBanner" class="install-banner hidden">
     <div style="font-size:13px; line-height:1.4;">
       <strong>📲 ثبّت كازون الألعاب على موبايلك</strong><br/>
@@ -524,7 +544,10 @@
   <div id="adminView">
     <!-- Top Header -->
     <div class="app-header">
-      <div class="app-title">🎮 كازون الألعاب</div>
+      <div class="app-title">
+        <span>🎮 كازون الألعاب</span>
+        <span id="activeAdminTag" class="admin-crown-badge">👑 الأدمن</span>
+      </div>
       <div style="display:flex; align-items:center; gap:6px;">
         <button id="headerInstallBtn" class="btn-primary btn-sm hidden" onclick="triggerInstallPWA()">📲 تثبيت</button>
         <span id="connStatus" class="conn-badge">جاري الاتصال...</span>
@@ -617,7 +640,7 @@
       <div class="card">
         <div class="section-header">
           <h3 class="section-title">🏆 نقاط اللاعبين</h3>
-          <button class="btn-dark btn-sm" onclick="switchPage('players')">+ إضافة / روابط</button>
+          <button class="btn-dark btn-sm" onclick="switchPage('players')">+ إضافة / صلاحيات</button>
         </div>
         <div id="homePlayersScoreList"></div>
       </div>
@@ -715,12 +738,15 @@
       </div>
     </div>
 
-    <!-- ==================== PAGE 4: PLAYERS & WHATSAPP SHARE ==================== -->
+    <!-- ==================== PAGE 4: PLAYERS, ADMIN ROLE & WHATSAPP SHARE ==================== -->
     <div id="page-players" class="admin-page hidden">
       <div class="card">
         <div class="section-header">
-          <h3 class="section-title">👥 إدارة اللاعبين والروابط</h3>
-          <button id="shareAllWhatsappBtn" class="btn-whatsapp btn-sm hidden" onclick="shareAllLinksWhatsApp()">💬 إرسال كل الروابط واتساب</button>
+          <h3 class="section-title">👥 إدارة اللاعبين والأدمن</h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="resetAdminRoleBtn" class="btn-dark btn-sm hidden" onclick="setAdminPlayer('')">👑 إرجاع الأدمن للرابط الرئيسي</button>
+            <button id="shareAllWhatsappBtn" class="btn-whatsapp btn-sm hidden" onclick="shareAllLinksWhatsApp()">💬 إرسال كل الروابط</button>
+          </div>
         </div>
 
         <div style="display: flex; gap: 8px; margin-bottom: 16px;">
@@ -780,7 +806,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
 <script>
-  // ==================== PWA INSTALL SETUP (Icon + Manifest + Service Worker) ====================
+  // ==================== PWA INSTALL SETUP ====================
   (function setupPWA() {
     const svgIcon =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
@@ -851,31 +877,13 @@
         deferredInstallPrompt = null;
       });
     } else {
-      alert("لتثبيت التطبيق يدوياً:\n• على أندرويد (Chrome): اضغط على الثلاث نقاط بالأعلى (⋮) ثم اختر (تثبيت التطبيق / Install app) أو (الإضافة إلى الشاشة الرئيسية).\n• على آيفون (Safari): اضغط على زر المشاركة (⬆️) ثم اختر (إضافة إلى الصفحة الرئيسية / Add to Home Screen).");
+      alert("لتثبيت التطبيق يدوياً:\n• على أندرويد (Chrome): اضغط على الثلاث نقاط بالأعلى (⋮) ثم اختر (تثبيت التطبيق / Install app).\n• على آيفون (Safari): اضغط على زر المشاركة (⬆️) ثم اختر (إضافة إلى الصفحة الرئيسية / Add to Home Screen).");
     }
   }
 
-  // ==================== APP LOGIC ====================
+  // ==================== APP & DYNAMIC ADMIN ROLE LOGIC ====================
   const urlParams = new URLSearchParams(window.location.search);
   const playerId = urlParams.get("player");
-
-  if (playerId) {
-    document.getElementById("adminView").classList.add("hidden");
-    document.getElementById("playerView").classList.remove("hidden");
-  }
-
-  function switchPage(pageName) {
-    const pages = ["home", "timer", "questions", "players"];
-    pages.forEach(function(p) {
-      const pageEl = document.getElementById("page-" + p);
-      if (pageEl) pageEl.classList.toggle("hidden", p !== pageName);
-    });
-
-    const allTabs = document.querySelectorAll(".nav-tab");
-    allTabs.forEach(function(btn) {
-      btn.classList.toggle("active", btn.getAttribute("data-page") === pageName);
-    });
-  }
 
   const firebaseConfig = {
     apiKey: "AIzaSyDvDKEgvFC3ZXSrPGWa9ZnQRvY_VgtlXJo",
@@ -894,15 +902,80 @@
   let configuredDuration = 90;
   let activeBuzzKey = "";
   let currentWinnerId = "";
+  let currentAdminPlayerId = "";
   let cachedPlayersMap = {};
   let countdownInterval = null;
   let timeUpBeepPlayed = false;
   let isTimeExpired = false;
+  let adminInitialized = false;
+  let playerInitialized = false;
 
   let questionsBank = JSON.parse(localStorage.getItem("ai_questions_bank") || "[]");
   let currentQuestionIndex = parseInt(localStorage.getItem("ai_question_index") || "0", 10);
   let usedQuestionsSet = new Set(JSON.parse(localStorage.getItem("used_questions_history") || "[]"));
   let hideAnswers = false;
+
+  function applyRoleView(adminIdFromDb) {
+    currentAdminPlayerId = adminIdFromDb || "";
+    const isThisDeviceAdmin = !playerId || (playerId === currentAdminPlayerId);
+
+    const adminView = document.getElementById("adminView");
+    const playerView = document.getElementById("playerView");
+    const adminTag = document.getElementById("activeAdminTag");
+
+    if (isThisDeviceAdmin) {
+      adminView.classList.remove("hidden");
+      playerView.classList.add("hidden");
+
+      if (playerId && cachedPlayersMap[playerId]) {
+        adminTag.innerText = "👑 أدمن: " + cachedPlayersMap[playerId].name;
+      } else {
+        adminTag.innerText = "👑 الأدمن";
+      }
+
+      if (!adminInitialized) {
+        adminInitialized = true;
+        initAdmin();
+        updateHistoryLabel();
+        renderQuestionsUI();
+      } else {
+        renderPlayersLists();
+      }
+    } else {
+      adminView.classList.add("hidden");
+      playerView.classList.remove("hidden");
+
+      if (!playerInitialized) {
+        playerInitialized = true;
+        initPlayer(playerId);
+      }
+    }
+  }
+
+  // مراقبة من هو الأدمن الحالي لحظياً على كل الأجهزة
+  roomRef.child("settings/adminPlayerId").on("value", function(snap) {
+    applyRoleView(snap.val() || "");
+  });
+
+  // تهيئة العرض الأولي فوراً قبل وصول رد Firebase
+  applyRoleView("");
+
+  function setAdminPlayer(targetPlayerId) {
+    roomRef.child("settings/adminPlayerId").set(targetPlayerId || null);
+  }
+
+  function switchPage(pageName) {
+    const pages = ["home", "timer", "questions", "players"];
+    pages.forEach(function(p) {
+      const pageEl = document.getElementById("page-" + p);
+      if (pageEl) pageEl.classList.toggle("hidden", p !== pageName);
+    });
+
+    const allTabs = document.querySelectorAll(".nav-tab");
+    allTabs.forEach(function(btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-page") === pageName);
+    });
+  }
 
   function playBeep(freq, duration) {
     freq = freq || 600;
@@ -942,14 +1015,6 @@
       badge.className = "conn-badge conn-err";
     }
   });
-
-  if (!playerId) {
-    initAdmin();
-    updateHistoryLabel();
-    renderQuestionsUI();
-  } else {
-    initPlayer(playerId);
-  }
 
   // ==================== ANTI-DUPLICATE & DIVERSE GENERATORS ====================
   function normalizeQ(text) {
@@ -1507,6 +1572,87 @@
     updateScore(currentWinnerId, delta);
   }
 
+  function renderPlayersLists() {
+    const homeScoreList = document.getElementById("homePlayersScoreList");
+    const manageList = document.getElementById("managePlayersList");
+    const shareAllBtn = document.getElementById("shareAllWhatsappBtn");
+    const resetAdminBtn = document.getElementById("resetAdminRoleBtn");
+    const adminTag = document.getElementById("activeAdminTag");
+
+    if (!homeScoreList || !manageList) return;
+
+    if (adminTag) {
+      if (playerId && cachedPlayersMap[playerId]) {
+        adminTag.innerText = "👑 أدمن: " + cachedPlayersMap[playerId].name;
+      } else if (currentAdminPlayerId && cachedPlayersMap[currentAdminPlayerId]) {
+        adminTag.innerText = "👑 الأدمن: " + cachedPlayersMap[currentAdminPlayerId].name;
+      } else {
+        adminTag.innerText = "👑 الأدمن";
+      }
+    }
+
+    homeScoreList.innerHTML = "";
+    manageList.innerHTML = "";
+
+    const ids = Object.keys(cachedPlayersMap);
+    if (shareAllBtn) {
+      shareAllBtn.classList.toggle("hidden", ids.length === 0);
+    }
+    if (resetAdminBtn) {
+      resetAdminBtn.classList.toggle("hidden", !currentAdminPlayerId);
+    }
+
+    if (ids.length === 0) {
+      homeScoreList.innerHTML = '<div class="status-text" style="padding:12px;">لا يوجد لاعبين حالياً.. أضف لاعبين من صفحة اللاعبين.</div>';
+      manageList.innerHTML = '<div class="status-text" style="padding:12px;">اكتب اسم اللاعب بالأعلى واضغط إضافة.</div>';
+      return;
+    }
+
+    ids.forEach(function(id) {
+      const p = cachedPlayersMap[id];
+      const isThisPlayerAdmin = (id === currentAdminPlayerId);
+      const baseUrl = window.location.href.split("?")[0];
+      const playerLink = baseUrl + "?player=" + id;
+      const crownBadge = isThisPlayerAdmin ? '<span class="admin-crown-badge">👑 أدمن</span>' : '';
+
+      // 1) Home Page Quick Score Row
+      const homeRow = document.createElement("div");
+      homeRow.className = "quick-score-row";
+      homeRow.innerHTML =
+        '<div class="quick-score-info">' +
+          '<span class="score-badge">' + p.score + '</span>' +
+          '<strong style="font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' + p.name + '</strong>' +
+          crownBadge +
+        '</div>' +
+        '<div class="quick-score-btns">' +
+          '<button class="btn-success" onclick="updateScore(\'' + id + '\', 1)">+1</button>' +
+          '<button class="btn-danger" onclick="updateScore(\'' + id + '\', -1)">-1</button>' +
+        '</div>';
+      homeScoreList.appendChild(homeRow);
+
+      // 2) Players Management Row (Set Admin + WhatsApp + Copy + Delete)
+      const manageRow = document.createElement("div");
+      manageRow.className = "manage-player-row" + (isThisPlayerAdmin ? " is-admin-row" : "");
+
+      const adminBtnHtml = isThisPlayerAdmin
+        ? '<button class="btn-admin-active" onclick="setAdminPlayer(\'\')">👑 الأدمن الحالي</button>'
+        : '<button class="btn-dark" onclick="setAdminPlayer(\'' + id + '\')">👑 تعيين كأدمن</button>';
+
+      manageRow.innerHTML =
+        '<div class="manage-player-top">' +
+          '<div><strong style="font-size: 17px;">' + p.name + '</strong>' + crownBadge + '</div>' +
+          '<span class="score-badge">النقاط: ' + p.score + '</span>' +
+        '</div>' +
+        '<div class="manage-player-actions">' +
+          adminBtnHtml +
+          '<button class="btn-whatsapp" onclick="shareWhatsApp(\'' + p.name.replace(/'/g, "\\'") + '\', \'' + playerLink + '\')">💬 واتساب</button>' +
+          '<button class="btn-warning" onclick="copyLink(\'' + playerLink + '\')">📋 نسخ</button>' +
+          '<button class="btn-dark" onclick="removePlayer(\'' + id + '\')" title="حذف اللاعب">🗑️</button>' +
+        '</div>';
+      manageList.appendChild(manageRow);
+    });
+  }
+
   function initAdmin() {
     roomRef.child("buzzer").on("value", function(snap) {
       const data = snap.val();
@@ -1532,60 +1678,9 @@
     });
 
     roomRef.child("players").on("value", function(snap) {
-      const players = snap.val() || {};
-      cachedPlayersMap = players;
+      cachedPlayersMap = snap.val() || {};
       syncWinnerScoreBadge();
-
-      const homeScoreList = document.getElementById("homePlayersScoreList");
-      const manageList = document.getElementById("managePlayersList");
-      const shareAllBtn = document.getElementById("shareAllWhatsappBtn");
-
-      homeScoreList.innerHTML = "";
-      manageList.innerHTML = "";
-
-      const ids = Object.keys(players);
-      if (shareAllBtn) {
-        shareAllBtn.classList.toggle("hidden", ids.length === 0);
-      }
-
-      if (ids.length === 0) {
-        homeScoreList.innerHTML = '<div class="status-text" style="padding:12px;">لا يوجد لاعبين حالياً.. أضف لاعبين من صفحة اللاعبين.</div>';
-        manageList.innerHTML = '<div class="status-text" style="padding:12px;">اكتب اسم اللاعب بالأعلى واضغط إضافة.</div>';
-        return;
-      }
-
-      ids.forEach(function(id) {
-        const p = players[id];
-        const baseUrl = window.location.href.split("?")[0];
-        const playerLink = baseUrl + "?player=" + id;
-
-        const homeRow = document.createElement("div");
-        homeRow.className = "quick-score-row";
-        homeRow.innerHTML =
-          '<div class="quick-score-info">' +
-            '<span class="score-badge">' + p.score + '</span>' +
-            '<strong style="font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' + p.name + '</strong>' +
-          '</div>' +
-          '<div class="quick-score-btns">' +
-            '<button class="btn-success" onclick="updateScore(\'' + id + '\', 1)">+1</button>' +
-            '<button class="btn-danger" onclick="updateScore(\'' + id + '\', -1)">-1</button>' +
-          '</div>';
-        homeScoreList.appendChild(homeRow);
-
-        const manageRow = document.createElement("div");
-        manageRow.className = "manage-player-row";
-        manageRow.innerHTML =
-          '<div class="manage-player-top">' +
-            '<strong style="font-size: 17px;">' + p.name + '</strong>' +
-            '<span class="score-badge">النقاط: ' + p.score + '</span>' +
-          '</div>' +
-          '<div class="manage-player-actions">' +
-            '<button class="btn-whatsapp" onclick="shareWhatsApp(\'' + p.name.replace(/'/g, "\\'") + '\', \'' + playerLink + '\')">💬 واتساب</button>' +
-            '<button class="btn-warning" onclick="copyLink(\'' + playerLink + '\')">📋 نسخ</button>' +
-            '<button class="btn-dark" onclick="removePlayer(\'' + id + '\')" title="حذف اللاعب">🗑️</button>' +
-          '</div>';
-        manageList.appendChild(manageRow);
-      });
+      renderPlayersLists();
     });
   }
 
@@ -1664,6 +1759,9 @@
 
   function removePlayer(id) {
     if (!confirm("هل تريد حذف هذا اللاعب؟")) return;
+    if (id === currentAdminPlayerId) {
+      setAdminPlayer("");
+    }
     roomRef.child("players/" + id).remove();
   }
 
