@@ -661,4 +661,1329 @@
           </div>
 
           <div class="winner-score-actions">
-            <button class="btn-success" onclick="adjustWinnerScore(1
+            <button class="btn-success" onclick="adjustWinnerScore(1)">+1 نقطة</button>
+            <button class="btn-danger" onclick="adjustWinnerScore(-1)">-1 نقطة</button>
+          </div>
+
+          <div class="winner-actions">
+            <button class="btn-dark" onclick="restartCurrentTimer()">🔁 إعادة التايمر</button>
+            <button class="btn-primary" onclick="resetBuzzer()">🔄 تصفير الجرس</button>
+          </div>
+        </div>
+
+        <div id="noWinnerBox" class="status-text" style="padding: 16px; background: #0b1120; border-radius: 14px; border: 1px dashed #334155;">
+          في انتظار ضغطة الجرس من أي لاعب...
+        </div>
+      </div>
+
+      <!-- All Playing Players & Quick Score Controls -->
+      <div class="card">
+        <div class="section-header">
+          <h3 class="section-title">🏆 نقاط اللاعبين</h3>
+          <button class="btn-dark btn-sm" onclick="switchPage('players')">+ إضافة / صلاحيات</button>
+        </div>
+        <div id="homePlayersScoreList"></div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 2: TIMER SETTINGS ==================== -->
+    <div id="page-timer" class="admin-page hidden">
+      <div class="card">
+        <div class="section-header">
+          <h3 class="section-title">⏱️ إعدادات وقت الإجابة</h3>
+          <span id="saveTimerFeedback" style="font-size:13px; color:#34d399; font-weight:bold;"></span>
+        </div>
+
+        <p style="color:var(--muted); font-size:14px; margin-top:0; line-height:1.6;">
+          حدد عدد الثواني المتاحة للاعب للإجابة بمجرد ضغطه على زرار الجرس:
+        </p>
+
+        <div style="display:flex; gap:10px; align-items:center; margin-bottom:16px;">
+          <input type="number" id="timerDurationInput" min="5" max="600" value="90" onkeypress="if(event.key==='Enter') saveTimerDuration()" style="flex:1; font-size:20px; height:50px;" />
+          <button id="saveTimerBtn" class="btn-primary" onclick="saveTimerDuration()" style="height:50px; padding:0 24px;">💾 حفظ الوقت</button>
+        </div>
+
+        <div style="font-size:13px; color:var(--muted); margin-bottom:8px; font-weight:700;">اختيار سريع:</div>
+        <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:8px;">
+          <button class="btn-dark" onclick="quickSetTimer(30)">⚡ 30 ثانية</button>
+          <button class="btn-dark" onclick="quickSetTimer(60)">⏱️ 60 ثانية</button>
+          <button class="btn-dark" onclick="quickSetTimer(90)">⏳ 90 ثانية</button>
+          <button class="btn-dark" onclick="quickSetTimer(120)">🕒 120 ثانية</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 3: GENERATE QUESTIONS ==================== -->
+    <div id="page-questions" class="admin-page hidden">
+      <div class="card">
+        <div class="section-header">
+          <div>
+            <h3 class="section-title">🤖 توليد الأسئلة (بدون تكرار)</h3>
+            <span id="historyCountLabel" style="font-size:11px; color:var(--muted);">سجل منع التكرار: 0 سؤال</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn-dark btn-sm" onclick="toggleAnswerBlur()" title="إخفاء/إظهار الإجابات">👁️</button>
+            <button class="btn-dark btn-sm" onclick="resetUsedHistory()" title="تصفير سجل التكرار">🗑️</button>
+          </div>
+        </div>
+
+        <div class="chips-row" style="margin-bottom: 12px;">
+          <button class="chip-btn highlight" onclick="quickCat('mixed')">🎲 كوكتيل شامل</button>
+          <button class="chip-btn" onclick="quickCat('math')">🧮 حساب ذهني</button>
+          <button class="chip-btn" onclick="quickCat('reverse')">🔄 كلمات معكوسة</button>
+          <button class="chip-btn" onclick="quickCat('movies')">🎬 أفلام</button>
+          <button class="chip-btn" onclick="quickCat('people')">👤 شخصيات</button>
+          <button class="chip-btn" onclick="quickCat('history')">🏛️ تاريخ</button>
+          <button class="chip-btn" onclick="quickCat('countries')">🌍 دول ومدن</button>
+          <button class="chip-btn" onclick="quickCat('general')">💡 معلومات عامة</button>
+        </div>
+
+        <div class="ai-form-box">
+          <div class="ai-row-1">
+            <select id="aiCategorySelect">
+              <option value="mixed">🎲 كوكتيل متنوع (كل التصنيفات)</option>
+              <option value="math">🧮 أسئلة حسابية</option>
+              <option value="reverse">🔄 كلمات معكوسة</option>
+              <option value="movies">🎬 أفلام ومسلسلات</option>
+              <option value="people">👤 شخصيات ومشاهير</option>
+              <option value="history">🏛️ تاريخ</option>
+              <option value="countries">🌍 دول ومدن</option>
+              <option value="general">💡 معلومات عامة</option>
+            </select>
+            <select id="aiDifficulty">
+              <option value="متوسط">متوسط</option>
+              <option value="سهل">سهل</option>
+              <option value="صعب">صعب</option>
+            </select>
+            <input type="number" id="aiCountInput" min="1" max="20" value="7" title="عدد الأسئلة" style="width:64px;" />
+          </div>
+
+          <div class="ai-row-2">
+            <input type="text" id="aiCustomTopic" placeholder="موضوع مخصص (اختياري)..." />
+            <button id="generateAiBtn" class="btn-purple" onclick="generateDiverseQuestions()" style="white-space:nowrap;">✨ توليد</button>
+          </div>
+
+          <div id="aiLoadingStatus" class="hidden" style="margin-top:10px; color:#a78bfa; font-size:13px; font-weight:bold; text-align:center;">
+            ⏳ جاري توليد أسئلة جديدة غير مكررة...
+          </div>
+        </div>
+
+        <div id="allQuestionsWrapper" class="hidden" style="margin-top:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:13px; color:var(--muted); font-weight:700;">قائمة الأسئلة (اضغط لاختيار السؤال وعرضه في الرئيسية):</span>
+            <button class="btn-danger btn-sm" onclick="clearAllQuestions()">مسح القائمة</button>
+          </div>
+          <div id="questionsList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE 4: PLAYERS, ADMIN ROLE & WHATSAPP SHARE ==================== -->
+    <div id="page-players" class="admin-page hidden">
+      <div class="card">
+        <div class="section-header">
+          <h3 class="section-title">👥 إدارة اللاعبين والأدمن</h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button id="resetAdminRoleBtn" class="btn-dark btn-sm hidden" onclick="setAdminPlayer('')">👑 إرجاع الأدمن للرابط الرئيسي</button>
+            <button id="shareAllWhatsappBtn" class="btn-whatsapp btn-sm hidden" onclick="shareAllLinksWhatsApp()">💬 إرسال كل الروابط</button>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-bottom: 16px;">
+          <input type="text" id="newPlayerName" placeholder="اكتب اسم اللاعب الجديد..." onkeypress="if(event.key==='Enter') addPlayer()" style="flex:1; min-width:0;" />
+          <button class="btn-success" onclick="addPlayer()" style="white-space: nowrap;">+ إضافة لاعب</button>
+        </div>
+
+        <div id="managePlayersList"></div>
+      </div>
+    </div>
+
+    <!-- Bottom Mobile Navigation -->
+    <nav class="bottom-nav">
+      <button class="nav-tab active" data-page="home" onclick="switchPage('home')">
+        <span class="nav-icon">🏠</span>
+        <span>الرئيسية</span>
+      </button>
+      <button class="nav-tab" data-page="timer" onclick="switchPage('timer')">
+        <span class="nav-icon">⏱️</span>
+        <span>التايمر</span>
+      </button>
+      <button class="nav-tab" data-page="questions" onclick="switchPage('questions')">
+        <span class="nav-icon">🤖</span>
+        <span>الأسئلة (<span class="q-badge-count">0</span>)</span>
+      </button>
+      <button class="nav-tab" data-page="players" onclick="switchPage('players')">
+        <span class="nav-icon">👥</span>
+        <span>اللاعبين</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- PLAYER VIEW -->
+  <div id="playerView" class="hidden">
+    <div class="player-card">
+      <h2 id="playerTitle" style="margin:0 0 8px 0; font-size:24px;">أهلاً يا لاعب</h2>
+      <div style="font-size: 16px; color: var(--muted);">
+        نقاطك الحالية: <span id="myScore" class="score-badge" style="margin-right:4px;">0</span>
+      </div>
+
+      <!-- Live Question Display for Player (Controlled by Admin) -->
+      <div id="playerQuestionBox" class="player-question-box hidden">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <span id="playerQCounter" style="font-size:12px; color:#93c5fd; font-weight:800;">السؤال الحالي</span>
+          <span id="playerQCategory" class="cat-tag">عام</span>
+        </div>
+        <div id="playerQuestionText" class="player-question-text">---</div>
+      </div>
+
+      <div id="playerTimerBox" class="hidden" style="margin-top: 16px;">
+        <div style="font-size:12px; color:var(--muted); font-weight:700;">الوقت المتبقي للإجابة</div>
+        <div id="playerTimerText" class="timer-display">90</div>
+      </div>
+
+      <div class="buzzer-wrapper">
+        <button id="buzzerBtn" onclick="pressBuzzer()">اضغط هنا!</button>
+      </div>
+
+      <div id="playerStatus" class="status-text">الزرار جاهز.. أول ما تعرف الإجابة اضغط بسرعة!</div>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+  // ==================== PWA INSTALL SETUP ====================
+  (function setupPWA() {
+    const svgIcon =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+        '<rect width="512" height="512" rx="115" fill="#111827"/>' +
+        '<circle cx="256" cy="256" r="165" fill="#ef4444"/>' +
+        '<circle cx="256" cy="240" r="145" fill="#f87171"/>' +
+        '<text x="256" y="295" font-size="140" text-anchor="middle" fill="#ffffff">🔔</text>' +
+      '</svg>';
+    const iconDataUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svgIcon);
+
+    const appleIcon = document.getElementById("appleTouchIcon");
+    if (appleIcon) appleIcon.href = iconDataUrl;
+
+    const currentUrl = window.location.href;
+    const isPlayerMode = new URLSearchParams(window.location.search).has("player");
+
+    const manifestObj = {
+      name: isPlayerMode ? "كازون الألعاب - زرار اللاعب" : "كازون الألعاب - لوحة الأدمن",
+      short_name: isPlayerMode ? "زرار كازون" : "كازون الألعاب",
+      start_url: currentUrl,
+      scope: window.location.origin + "/",
+      display: "standalone",
+      orientation: "portrait",
+      background_color: "#090d16",
+      theme_color: "#090d16",
+      icons: [
+        { src: iconDataUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+        { src: iconDataUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+      ]
+    };
+
+    const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: "application/manifest+json" });
+    const manifestEl = document.getElementById("dynamicManifest");
+    if (manifestEl) manifestEl.href = URL.createObjectURL(manifestBlob);
+
+    if ("serviceWorker" in navigator) {
+      const swCode =
+        "self.addEventListener('install', function(e) { self.skipWaiting(); });" +
+        "self.addEventListener('activate', function(e) { e.waitUntil(self.clients.claim()); });" +
+        "self.addEventListener('fetch', function(e) { e.respondWith(fetch(e.request).catch(function() { return new Response(''); })); });";
+      const swBlob = new Blob([swCode], { type: "application/javascript" });
+      navigator.serviceWorker.register(URL.createObjectURL(swBlob)).catch(function() {});
+    }
+  })();
+
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", function(e) {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const banner = document.getElementById("installAppBanner");
+    const hdrBtn = document.getElementById("headerInstallBtn");
+    if (banner) banner.classList.remove("hidden");
+    if (hdrBtn) hdrBtn.classList.remove("hidden");
+  });
+
+  window.addEventListener("appinstalled", function() {
+    deferredInstallPrompt = null;
+    const banner = document.getElementById("installAppBanner");
+    const hdrBtn = document.getElementById("headerInstallBtn");
+    if (banner) banner.classList.add("hidden");
+    if (hdrBtn) hdrBtn.classList.add("hidden");
+  });
+
+  function triggerInstallPWA() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then(function() {
+        deferredInstallPrompt = null;
+      });
+    } else {
+      alert("لتثبيت التطبيق يدوياً:\n• على أندرويد (Chrome): اضغط على الثلاث نقاط بالأعلى (⋮) ثم اختر (تثبيت التطبيق / Install app).\n• على آيفون (Safari): اضغط على زر المشاركة (⬆️) ثم اختر (إضافة إلى الصفحة الرئيسية / Add to Home Screen).");
+    }
+  }
+
+  // ==================== APP & DYNAMIC ADMIN ROLE LOGIC ====================
+  const urlParams = new URLSearchParams(window.location.search);
+  const playerId = urlParams.get("player");
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDvDKEgvFC3ZXSrPGWa9ZnQRvY_VgtlXJo",
+    authDomain: "casino-al3ab-6196d.firebaseapp.com",
+    databaseURL: "https://casino-al3ab-6196d-default-rtdb.firebaseio.com",
+    projectId: "casino-al3ab-6196d",
+    storageBucket: "casino-al3ab-6196d.firebasestorage.app",
+    messagingSenderId: "524881886958",
+    appId: "1:524881886958:web:3bd6988c90cd522f3a7dff"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  const roomRef = db.ref("gameRoom");
+
+  let configuredDuration = 90;
+  let activeBuzzKey = "";
+  let currentWinnerId = "";
+  let currentAdminPlayerId = "";
+  let cachedPlayersMap = {};
+  let countdownInterval = null;
+  let timeUpBeepPlayed = false;
+  let isTimeExpired = false;
+
+  // مزامنة توقيت السيرفر لمنع إعادة ضبط التايمر عند عمل Refresh
+  let serverTimeOffset = 0;
+  db.ref(".info/serverTimeOffset").on("value", function(snap) {
+    serverTimeOffset = snap.val() || 0;
+  });
+  function getServerNow() {
+    return Date.now() + serverTimeOffset;
+  }
+
+  let adminInitialized = false;
+  let playerInitialized = false;
+
+  // القيمة الافتراضية false (مخفي عن اللاعبين حتى يفعّلها الأدمن)
+  let broadcastQuestionToPlayers = false;
+
+  let questionsBank = JSON.parse(localStorage.getItem("ai_questions_bank") || "[]");
+  let currentQuestionIndex = parseInt(localStorage.getItem("ai_question_index") || "0", 10);
+  let usedQuestionsSet = new Set(JSON.parse(localStorage.getItem("used_questions_history") || "[]"));
+  let hideAnswers = false;
+
+  function applyRoleView(adminIdFromDb) {
+    currentAdminPlayerId = adminIdFromDb || "";
+    const isThisDeviceAdmin = !playerId || (playerId === currentAdminPlayerId);
+
+    const adminView = document.getElementById("adminView");
+    const playerView = document.getElementById("playerView");
+    const adminTag = document.getElementById("activeAdminTag");
+
+    if (isThisDeviceAdmin) {
+      adminView.classList.remove("hidden");
+      playerView.classList.add("hidden");
+
+      if (playerId && cachedPlayersMap[playerId]) {
+        adminTag.innerText = "👑 أدمن: " + cachedPlayersMap[playerId].name;
+      } else {
+        adminTag.innerText = "👑 الأدمن";
+      }
+
+      if (!adminInitialized) {
+        adminInitialized = true;
+        initAdmin();
+        updateHistoryLabel();
+        renderQuestionsUI();
+      } else {
+        renderPlayersLists();
+      }
+    } else {
+      adminView.classList.add("hidden");
+      playerView.classList.remove("hidden");
+
+      if (!playerInitialized) {
+        playerInitialized = true;
+        initPlayer(playerId);
+      }
+    }
+  }
+
+  roomRef.child("settings/adminPlayerId").on("value", function(snap) {
+    applyRoleView(snap.val() || "");
+  });
+
+  applyRoleView("");
+
+  function setAdminPlayer(targetPlayerId) {
+    roomRef.child("settings/adminPlayerId").set(targetPlayerId || null);
+  }
+
+  function switchPage(pageName) {
+    const pages = ["home", "timer", "questions", "players"];
+    pages.forEach(function(p) {
+      const pageEl = document.getElementById("page-" + p);
+      if (pageEl) pageEl.classList.toggle("hidden", p !== pageName);
+    });
+
+    const allTabs = document.querySelectorAll(".nav-tab");
+    allTabs.forEach(function(btn) {
+      btn.classList.toggle("active", btn.getAttribute("data-page") === pageName);
+    });
+  }
+
+  function playBeep(freq, duration) {
+    freq = freq || 600;
+    duration = duration || 0.25;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+      osc.stop(ctx.currentTime + duration);
+    } catch (e) {}
+  }
+
+  roomRef.child("settings/timerDuration").on("value", function(snap) {
+    const val = snap.val();
+    configuredDuration = (val && Number(val) > 0) ? Number(val) : 90;
+    const input = document.getElementById("timerDurationInput");
+    const homeBadge = document.getElementById("homeDurationBadge");
+    if (input) input.value = configuredDuration;
+    if (homeBadge) homeBadge.innerText = configuredDuration;
+  });
+
+  db.ref(".info/connected").on("value", function(snap) {
+    const badge = document.getElementById("connStatus");
+    if (!badge) return;
+    if (snap.val() === true) {
+      badge.innerText = "🟢 متصل";
+      badge.className = "conn-badge conn-ok";
+    } else {
+      badge.innerText = "🔴 غير متصل";
+      badge.className = "conn-badge conn-err";
+    }
+  });
+
+  // ==================== ADMIN CONTROL FOR SHOWING QUESTION TO PLAYERS ====================
+  function updateBroadcastUI() {
+    const btn = document.getElementById("broadcastToggleBtn");
+    const label = document.getElementById("broadcastStatusLabel");
+    if (!btn || !label) return;
+
+    if (broadcastQuestionToPlayers) {
+      btn.className = "btn-danger btn-sm";
+      btn.innerText = "🙈 إخفاء عن اللاعبين";
+      label.innerHTML = '<span style="color:#34d399;">📡 السؤال ظاهر الآن عند اللاعبين</span>';
+    } else {
+      btn.className = "btn-success btn-sm";
+      btn.innerText = "👁️ عرض السؤال للاعبين";
+      label.innerHTML = '🙈 السؤال مخفي حالياً عن شاشة اللاعبين';
+    }
+  }
+
+  roomRef.child("settings/showQuestionToPlayers").on("value", function(snap) {
+    broadcastQuestionToPlayers = (snap.val() === true);
+    updateBroadcastUI();
+    syncActiveQuestionToFirebase();
+  });
+
+  function syncActiveQuestionToFirebase() {
+    if (!questionsBank.length || !broadcastQuestionToPlayers) {
+      roomRef.child("activeQuestion").set(null);
+      return;
+    }
+    const qObj = questionsBank[currentQuestionIndex];
+    if (!qObj) {
+      roomRef.child("activeQuestion").set(null);
+      return;
+    }
+    roomRef.child("activeQuestion").set({
+      q: qObj.q,
+      cat: qObj.cat || "عام",
+      index: currentQuestionIndex + 1,
+      total: questionsBank.length,
+      updatedAt: getServerNow()
+    });
+  }
+
+  function toggleQuestionBroadcast() {
+    const nextState = !broadcastQuestionToPlayers;
+    roomRef.child("settings/showQuestionToPlayers").set(nextState);
+  }
+
+  // ==================== ANTI-DUPLICATE & DIVERSE GENERATORS ====================
+  function normalizeQ(text) {
+    return String(text || "")
+      .replace(/[؟?!.,،"']/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  function isQuestionUsed(qText) {
+    const norm = normalizeQ(qText);
+    if (usedQuestionsSet.has(norm)) return true;
+    for (let i = 0; i < questionsBank.length; i++) {
+      if (normalizeQ(questionsBank[i].q) === norm) return true;
+    }
+    return false;
+  }
+
+  function markQuestionsAsUsed(items) {
+    items.forEach(function(item) {
+      usedQuestionsSet.add(normalizeQ(item.q));
+    });
+    const arr = Array.from(usedQuestionsSet);
+    if (arr.length > 500) {
+      usedQuestionsSet = new Set(arr.slice(arr.length - 500));
+    }
+    localStorage.setItem("used_questions_history", JSON.stringify(Array.from(usedQuestionsSet)));
+    updateHistoryLabel();
+  }
+
+  function updateHistoryLabel() {
+    const el = document.getElementById("historyCountLabel");
+    if (el) el.innerText = "سجل منع التكرار: " + usedQuestionsSet.size + " سؤال";
+  }
+
+  function resetUsedHistory() {
+    if (!confirm("هل تريد مسح سجل الأسئلة السابقة؟")) return;
+    usedQuestionsSet.clear();
+    localStorage.removeItem("used_questions_history");
+    updateHistoryLabel();
+  }
+
+  function generateMathQuestion(difficulty) {
+    for (let attempt = 0; attempt < 40; attempt++) {
+      const type = Math.floor(Math.random() * 4);
+      let q = "", a = "";
+
+      if (difficulty === "سهل") {
+        const x = Math.floor(Math.random() * 40) + 12;
+        const y = Math.floor(Math.random() * 35) + 11;
+        if (type % 2 === 0) {
+          q = "احسب ناتج: " + x + " + " + y;
+          a = String(x + y);
+        } else {
+          const big = Math.max(x, y) + 15;
+          const small = Math.min(x, y);
+          q = "احسب ناتج: " + big + " - " + small;
+          a = String(big - small);
+        }
+      } else if (difficulty === "صعب") {
+        if (type === 0) {
+          const x = Math.floor(Math.random() * 14) + 12;
+          const y = Math.floor(Math.random() * 9) + 6;
+          q = "احسب ناتج: " + x + " × " + y;
+          a = String(x * y);
+        } else if (type === 1) {
+          const x = Math.floor(Math.random() * 12) + 7;
+          const y = Math.floor(Math.random() * 12) + 6;
+          const z = Math.floor(Math.random() * 30) + 10;
+          q = "احسب ناتج: (" + x + " × " + y + ") + " + z;
+          a = String((x * y) + z);
+        } else if (type === 2) {
+          const pct = [10, 20, 25, 50][Math.floor(Math.random() * 4)];
+          const base = (Math.floor(Math.random() * 16) + 4) * 20;
+          q = "كم يساوي " + pct + "% من " + base + " ؟";
+          a = String((pct / 100) * base);
+        } else {
+          const divisor = Math.floor(Math.random() * 9) + 6;
+          const res = Math.floor(Math.random() * 18) + 11;
+          q = "احسب ناتج: " + (divisor * res) + " ÷ " + divisor;
+          a = String(res);
+        }
+      } else {
+        if (type === 0) {
+          const x = Math.floor(Math.random() * 11) + 6;
+          const y = Math.floor(Math.random() * 11) + 6;
+          q = "احسب ناتج: " + x + " × " + y;
+          a = String(x * y);
+        } else if (type === 1) {
+          const x = Math.floor(Math.random() * 80) + 25;
+          const y = Math.floor(Math.random() * 70) + 18;
+          q = "احسب ناتج: " + x + " + " + y;
+          a = String(x + y);
+        } else if (type === 2) {
+          const x = Math.floor(Math.random() * 90) + 60;
+          const y = Math.floor(Math.random() * 45) + 15;
+          q = "احسب ناتج: " + x + " - " + y;
+          a = String(x - y);
+        } else {
+          const x = Math.floor(Math.random() * 8) + 4;
+          const y = Math.floor(Math.random() * 8) + 4;
+          const z = Math.floor(Math.random() * 20) + 5;
+          q = "احسب ناتج: (" + x + " × " + y + ") - " + z;
+          a = String((x * y) - z);
+        }
+      }
+
+      if (!isQuestionUsed(q)) {
+        return { q: q, a: a, cat: "🧮 حساب ذهني" };
+      }
+    }
+    return null;
+  }
+
+  const REVERSE_WORDS_POOL = [
+    "مستشفى", "تلفزيون", "كمبيوتر", "إسكندرية", "فراولة", "برتقال", "ديناصور",
+    "طائرة", "ميكروفون", "شوكولاتة", "بطيخ", "مكرونة", "أهرامات", "مغامرة",
+    "تكنولوجيا", "كازون الألعاب", "الفيل الأزرق", "كيرة والجن", "المنصورة",
+    "القاهرة", "مكتبة", "سفينة", "كواكب", "مجرة", "تلسكوب", "موسيقى",
+    "مسرحية", "بطولة", "مسابقة", "ذكريات", "مستقبل", "ابتسامة", "سعادة",
+    "شمس وقمر", "بحر النيل", "قلعة صلاح الدين", "برج القاهرة", "مترو الأنفاق",
+    "كرة القدم", "كأس العالم", "الألعاب الأولمبية", "رائد فضاء", "غواصة"
+  ];
+
+  function reverseArabicString(str) {
+    return str.split("").reverse().join("");
+  }
+
+  function generateReverseQuestion() {
+    const shuffled = REVERSE_WORDS_POOL.slice().sort(function() { return 0.5 - Math.random(); });
+    for (let i = 0; i < shuffled.length; i++) {
+      const original = shuffled[i];
+      const reversed = reverseArabicString(original);
+      const q = "ما هي الكلمة أو العبارة الأصلية إذا عكسنا حروفها: « " + reversed + " » ؟";
+      if (!isQuestionUsed(q)) {
+        return { q: q, a: original, cat: "🔄 كلمات معكوسة" };
+      }
+    }
+    return null;
+  }
+
+  const RICH_STATIC_BANK = {
+    movies: [
+      { q: "من هو بطل فيلم الفيل الأزرق؟", a: "كريم عبد العزيز", cat: "🎬 أفلام" },
+      { q: "من هو مخرج فيلم كيرة والجن؟", a: "مروان حامد", cat: "🎬 أفلام" },
+      { q: "من قام بدور البطولة في فيلم الممر؟", a: "أحمد عز", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم ولاد رزق؟", a: "أحمد عز", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم تراب الماس؟", a: "آسر ياسين", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم الجزيرة؟", a: "أحمد السقا", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم عسل أسود؟", a: "أحمد حلمي", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم X لارج؟", a: "أحمد حلمي", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم أبو علي؟", a: "كريم عبد العزيز", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم اللمبي؟", a: "محمد سعد", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم صعيدي في الجامعة الأمريكية؟", a: "محمد هنيدي", cat: "🎬 أفلام" },
+      { q: "من هو بطل مسلسل جعفر العمدة؟", a: "محمد رمضان", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم كازابلانكا؟", a: "أمير كرارة", cat: "🎬 أفلام" },
+      { q: "من هو بطل فيلم البدلة؟", a: "تامر حسني", cat: "🎬 أفلام" }
+    ],
+    people: [
+      { q: "من هو العالم المصري الحاصل على جائزة نوبل في الكيمياء عام 1999؟", a: "أحمد زويل", cat: "👤 شخصيات" },
+      { q: "من هو الأديب العربي الوحيد الحاصل على جائزة نوبل في الأدب؟", a: "نجيب محفوظ", cat: "👤 شخصيات" },
+      { q: "من هو جراح القلب المصري العالمي الملقب بملك القلوب؟", a: "مجدي يعقوب", cat: "👤 شخصيات" },
+      { q: "من هو مخترع المصباح الكهربائي؟", a: "توماس إديسون", cat: "👤 شخصيات" },
+      { q: "من هو مؤسس علم الجبر؟", a: "الخوارزمي", cat: "👤 شخصيات" },
+      { q: "من هو اللاعب المصري الملقب بالملك المصري في ليفربول؟", a: "محمد صلاح", cat: "👤 شخصيات" },
+      { q: "من هو العالم الذي وضع قانون الجاذبية بعد سقوط التفاحة؟", a: "إسحاق نيوتن", cat: "👤 شخصيات" },
+      { q: "من هو مؤسس شركة مايكروسوفت؟", a: "بيل جيتس", cat: "👤 شخصيات" },
+      { q: "من هو مؤسس شركة أبل الراحل؟", a: "ستيف جوبز", cat: "👤 شخصيات" },
+      { q: "من هو مؤلف كتاب القانون في الطب؟", a: "ابن سينا", cat: "👤 شخصيات" }
+    ],
+    history: [
+      { q: "في أي عام وقعت حرب أكتوبر المجيدة؟", a: "1973", cat: "🏛️ تاريخ" },
+      { q: "من هو القائد المسلم الذي حرر القدس في معركة حطين؟", a: "صلاح الدين الأيوبي", cat: "🏛️ تاريخ" },
+      { q: "من هو القائد الذي فتح الأندلس؟", a: "طارق بن زياد", cat: "🏛️ تاريخ" },
+      { q: "ما هي أقدم حضارة في التاريخ البشري على ضفاف النيل؟", a: "الحضارة المصرية القديمة (الفرعونية)", cat: "🏛️ تاريخ" },
+      { q: "من هو الملك الفرعوني صاحب المقبرة الذهبية الشهيرة؟", a: "توت عنخ آمون", cat: "🏛️ تاريخ" },
+      { q: "في أي عام تم افتتاح قناة السويس للملاحة لأول مرة؟", a: "1869", cat: "🏛️ تاريخ" },
+      { q: "من هو أول رائد فضاء صعد إلى الفضاء في التاريخ؟", a: "يوري جاجارين", cat: "🏛️ تاريخ" },
+      { q: "ما هي المدينة التي كانت تُلقب بعاصمة الدنيا في العصر العباسي؟", a: "بغداد", cat: "🏛️ تاريخ" },
+      { q: "من بنى الهرم الأكبر في الجيزة؟", a: "الملك خوفو", cat: "🏛️ تاريخ" }
+    ],
+    countries: [
+      { q: "ما هي عاصمة اليابان؟", a: "طوكيو", cat: "🌍 دول ومدن" },
+      { q: "ما هي أكبر دولة في العالم من حيث المساحة؟", a: "روسيا", cat: "🌍 دول ومدن" },
+      { q: "في أي دولة يقع برج إيفل؟", a: "فرنسا (باريس)", cat: "🌍 دول ومدن" },
+      { q: "ما هي عاصمة المملكة العربية السعودية؟", a: "الرياض", cat: "🌍 دول ومدن" },
+      { q: "في أي دولة يقع تاج محل؟", a: "الهند", cat: "🌍 دول ومدن" },
+      { q: "ما هي عاصمة إسبانيا؟", a: "مدريد", cat: "🌍 دول ومدن" },
+      { q: "ما هي الدولة التي تُعرف ببلاد السامبا والقهوة؟", a: "البرازيل", cat: "🌍 دول ومدن" },
+      { q: "ما هي عاصمة المغرب؟", a: "الرباط", cat: "🌍 دول ومدن" },
+      { q: "ما هي عاصمة أستراليا؟", a: "كانبرا", cat: "🌍 دول ومدن" },
+      { q: "في أي قارة تقع دولة الأرجنتين؟", a: "أمريكا الجنوبية", cat: "🌍 دول ومدن" },
+      { q: "ما هي المدينة التي تُلقب بعروس البحر المتوسط في مصر؟", a: "الإسكندرية", cat: "🌍 دول ومدن" },
+      { q: "ما هي عاصمة كندا؟", a: "أوتاوا", cat: "🌍 دول ومدن" }
+    ],
+    general: [
+      { q: "ما هو أكبر محيط في العالم؟", a: "المحيط الهادئ", cat: "💡 معلومات عامة" },
+      { q: "كم عدد قارات العالم؟", a: "7 قارات", cat: "💡 معلومات عامة" },
+      { q: "ما هو الكوكب الأحمر في المجموعة الشمسية؟", a: "المريخ", cat: "💡 معلومات عامة" },
+      { q: "ما هو أسرع حيوان بري في العالم؟", a: "الفهد (الشيتا)", cat: "💡 معلومات عامة" },
+      { q: "كم عدد أسنان الإنسان البالغ؟", a: "32 سناً", cat: "💡 معلومات عامة" },
+      { q: "ما هو الغاز الأكثر وفرة في الغلاف الجوي للأرض؟", a: "النيتروجين", cat: "💡 معلومات عامة" },
+      { q: "كم عدد قلوب الأخطبوط؟", a: "3 قلوب", cat: "💡 معلومات عامة" },
+      { q: "ما هو المعدن السائل في درجة حرارة الغرفة؟", a: "الزئبق", cat: "💡 معلومات عامة" },
+      { q: "كم عدد ألوان قوس قزح؟", a: "7 ألوان", cat: "💡 معلومات عامة" },
+      { q: "ما هو أطول نهر في العالم؟", a: "نهر النيل", cat: "💡 معلومات عامة" }
+    ]
+  };
+
+  function getUnusedStaticQuestions(catKey, neededCount) {
+    let pool = RICH_STATIC_BANK[catKey] || RICH_STATIC_BANK.general;
+    const shuffled = pool.slice().sort(function() { return 0.5 - Math.random(); });
+    const picked = [];
+    for (let i = 0; i < shuffled.length && picked.length < neededCount; i++) {
+      if (!isQuestionUsed(shuffled[i].q)) {
+        picked.push(shuffled[i]);
+      }
+    }
+    return picked;
+  }
+
+  function quickCat(catValue) {
+    document.getElementById("aiCategorySelect").value = catValue;
+    generateDiverseQuestions();
+  }
+
+  async function fetchAIForCategory(promptInstruction, catLabel, count) {
+    if (count <= 0) return [];
+    const recentAvoid = Array.from(usedQuestionsSet).slice(-25).join(" | ");
+    const fullPrompt =
+      "Generate " + count + " completely NEW and UNIQUE Arabic trivia questions. " +
+      promptInstruction + ". " +
+      (recentAvoid ? "DO NOT repeat or rephrase any of these previously asked questions: [" + recentAvoid + "]. " : "") +
+      "Return ONLY a valid raw JSON array of objects with keys \"q\" (Arabic question) and \"a\" (short accurate Arabic answer). No markdown, no intro.";
+
+    try {
+      const url = "https://text.pollinations.ai/" + encodeURIComponent(fullPrompt) + "?model=openai&seed=" + Math.floor(Math.random() * 999999);
+      const response = await fetch(url);
+      const rawText = await response.text();
+      const jsonMatch = rawText.match(/\[\s*\{[\s\S]*?"q"[\s\S]*?\}\s*\]/);
+      if (!jsonMatch) return [];
+      const parsed = JSON.parse(jsonMatch[0]);
+      const result = [];
+      parsed.forEach(function(item) {
+        if (item && item.q && item.a && !isQuestionUsed(item.q)) {
+          result.push({
+            q: String(item.q).trim(),
+            a: String(item.a).trim(),
+            cat: catLabel
+          });
+        }
+      });
+      return result;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  async function generateDiverseQuestions() {
+    const selectedCat = document.getElementById("aiCategorySelect").value;
+    const difficulty = document.getElementById("aiDifficulty").value;
+    const count = Math.min(20, Math.max(1, parseInt(document.getElementById("aiCountInput").value, 10) || 7));
+    const customTopic = document.getElementById("aiCustomTopic").value.trim();
+
+    const btn = document.getElementById("generateAiBtn");
+    const loader = document.getElementById("aiLoadingStatus");
+    btn.disabled = true;
+    loader.classList.remove("hidden");
+
+    let collected = [];
+
+    try {
+      if (customTopic) {
+        const aiCustom = await fetchAIForCategory("Topic: " + customTopic + " (Difficulty: " + difficulty + ")", "✨ " + customTopic, count);
+        collected = collected.concat(aiCustom);
+        if (collected.length < count) {
+          collected = collected.concat(getUnusedStaticQuestions("general", count - collected.length));
+        }
+      } else if (selectedCat === "math") {
+        for (let i = 0; i < count; i++) {
+          const mq = generateMathQuestion(difficulty);
+          if (mq) collected.push(mq);
+        }
+      } else if (selectedCat === "reverse") {
+        for (let i = 0; i < count; i++) {
+          const rq = generateReverseQuestion();
+          if (rq) collected.push(rq);
+        }
+      } else if (selectedCat === "mixed") {
+        const cats = ["math", "reverse", "movies", "people", "history", "countries", "general"];
+        const shuffledCats = cats.slice().sort(function() { return 0.5 - Math.random(); });
+
+        let aiNeeded = 0;
+        const aiCatsRequested = [];
+
+        for (let i = 0; i < count; i++) {
+          const c = shuffledCats[i % shuffledCats.length];
+          if (c === "math") {
+            const mq = generateMathQuestion(difficulty);
+            if (mq) collected.push(mq);
+          } else if (c === "reverse") {
+            const rq = generateReverseQuestion();
+            if (rq) collected.push(rq);
+          } else {
+            aiNeeded++;
+            aiCatsRequested.push(c);
+          }
+        }
+
+        if (aiNeeded > 0) {
+          const aiMixed = await fetchAIForCategory(
+            "Mix equally across: modern Egyptian cinema (after 2001), famous historical/scientific figures, world history events, famous countries/capitals/cities, and general knowledge. Difficulty: " + difficulty,
+            "🎲 متنوع",
+            aiNeeded
+          );
+          collected = collected.concat(aiMixed);
+
+          const missing = count - collected.length;
+          for (let m = 0; m < missing; m++) {
+            const fallbackCat = aiCatsRequested[m % aiCatsRequested.length] || "general";
+            const extra = getUnusedStaticQuestions(fallbackCat, 1);
+            if (extra.length) collected.push(extra[0]);
+          }
+        }
+
+        collected.sort(function() { return 0.5 - Math.random(); });
+      } else {
+        const catPrompts = {
+          movies: { p: "Modern Egyptian films and TV series released after 2001 (actors, directors, movies). Difficulty: " + difficulty, label: "🎬 أفلام" },
+          people: { p: "Famous Arab and international scientists, inventors, authors, athletes, and public figures. Difficulty: " + difficulty, label: "👤 شخصيات" },
+          history: { p: "Major Arab, Egyptian, and world historical events, civilizations, and leaders. Difficulty: " + difficulty, label: "🏛️ تاريخ" },
+          countries: { p: "Countries, capitals, famous landmarks, and renowned cities around the world. Difficulty: " + difficulty, label: "🌍 دول ومدن" },
+          general: { p: "Diverse general knowledge, science, nature, and culture trivia. Difficulty: " + difficulty, label: "💡 معلومات عامة" }
+        };
+
+        const info = catPrompts[selectedCat] || catPrompts.general;
+        const aiRes = await fetchAIForCategory(info.p, info.label, count);
+        collected = collected.concat(aiRes);
+
+        if (collected.length < count) {
+          const fallbackItems = getUnusedStaticQuestions(selectedCat, count - collected.length);
+          collected = collected.concat(fallbackItems);
+        }
+      }
+
+      if (collected.length > 0) {
+        markQuestionsAsUsed(collected);
+        const startIndex = questionsBank.length;
+        questionsBank = questionsBank.concat(collected);
+        currentQuestionIndex = startIndex;
+        saveQuestionsState();
+        renderQuestionsUI();
+        switchPage("home");
+      } else {
+        alert("تم استهلاك جميع الأسئلة المخزنة في هذا القسم! اضغط على (تصفير سجل التكرار) أو اكتب موضوعاً مخصصاً.");
+      }
+    } finally {
+      btn.disabled = false;
+      loader.classList.add("hidden");
+    }
+  }
+
+  function saveQuestionsState() {
+    localStorage.setItem("ai_questions_bank", JSON.stringify(questionsBank));
+    localStorage.setItem("ai_question_index", String(currentQuestionIndex));
+    syncActiveQuestionToFirebase();
+  }
+
+  function renderQuestionsUI() {
+    const listWrapper = document.getElementById("allQuestionsWrapper");
+    const listEl = document.getElementById("questionsList");
+    const badges = document.querySelectorAll(".q-badge-count");
+
+    const homeCounter = document.getElementById("homeQCounter");
+    const homeCat = document.getElementById("homeQCategory");
+    const homeQText = document.getElementById("homeQuestionText");
+    const homeAnsBox = document.getElementById("homeAnswerBox");
+    const homeAnsText = document.getElementById("homeAnswerText");
+    const broadcastBar = document.getElementById("broadcastControlBar");
+    const homeNav = document.getElementById("homeQNav");
+    const homeEmptyBtn = document.getElementById("homeEmptyQBtn");
+
+    badges.forEach(function(b) { b.innerText = questionsBank.length; });
+
+    if (!questionsBank.length) {
+      if (listWrapper) listWrapper.classList.add("hidden");
+      homeCounter.innerText = "لا توجد أسئلة";
+      homeCat.classList.add("hidden");
+      homeQText.innerText = "لم يتم توليد أسئلة بعد..";
+      homeAnsBox.classList.add("hidden");
+      broadcastBar.classList.add("hidden");
+      homeNav.classList.add("hidden");
+      homeEmptyBtn.classList.remove("hidden");
+      syncActiveQuestionToFirebase();
+      return;
+    }
+
+    if (currentQuestionIndex >= questionsBank.length) currentQuestionIndex = 0;
+    if (currentQuestionIndex < 0) currentQuestionIndex = questionsBank.length - 1;
+
+    if (listWrapper) listWrapper.classList.remove("hidden");
+    homeCat.classList.remove("hidden");
+    homeAnsBox.classList.remove("hidden");
+    broadcastBar.classList.remove("hidden");
+    homeNav.classList.remove("hidden");
+    homeEmptyBtn.classList.add("hidden");
+
+    const currentQ = questionsBank[currentQuestionIndex];
+    homeCounter.innerText = "سؤال " + (currentQuestionIndex + 1) + " من " + questionsBank.length;
+    homeCat.innerText = currentQ.cat || "عام";
+    homeQText.innerText = currentQ.q;
+    homeAnsText.innerText = currentQ.a;
+    homeAnsBox.classList.toggle("answer-blur", hideAnswers);
+
+    updateBroadcastUI();
+    syncActiveQuestionToFirebase();
+
+    if (listEl) {
+      listEl.innerHTML = "";
+      questionsBank.forEach(function(item, idx) {
+        const div = document.createElement("div");
+        div.className = "q-list-item" + (idx === currentQuestionIndex ? " current" : "");
+        const blurClass = hideAnswers ? "answer-blur" : "";
+        const catTag = item.cat ? '<span class="cat-tag">' + item.cat + '</span>' : '';
+        div.innerHTML =
+          '<div style="cursor:pointer; flex:1; min-width:0;" onclick="selectQuestionAndGoHome(' + idx + ')">' +
+            '<div style="font-weight:700; font-size:14px; margin-bottom:4px; line-height:1.4; word-wrap:break-word;">' + (idx + 1) + '. ' + item.q + ' ' + catTag + '</div>' +
+            '<div style="font-size:13px; color:#34d399;" class="' + blurClass + '">الإجابة: ' + item.a + '</div>' +
+          '</div>' +
+          '<button class="btn-dark btn-sm" onclick="deleteQuestion(' + idx + ')">✕</button>';
+        listEl.appendChild(div);
+      });
+    }
+  }
+
+  function selectQuestionAndGoHome(idx) {
+    currentQuestionIndex = idx;
+    saveQuestionsState();
+    renderQuestionsUI();
+    switchPage("home");
+  }
+
+  function prevQuestion() {
+    if (!questionsBank.length) return;
+    currentQuestionIndex = (currentQuestionIndex - 1 + questionsBank.length) % questionsBank.length;
+    saveQuestionsState();
+    renderQuestionsUI();
+  }
+
+  function nextQuestionAndReset() {
+    if (questionsBank.length) {
+      currentQuestionIndex = (currentQuestionIndex + 1) % questionsBank.length;
+      saveQuestionsState();
+      renderQuestionsUI();
+    }
+    resetBuzzer();
+  }
+
+  function deleteQuestion(idx) {
+    questionsBank.splice(idx, 1);
+    if (currentQuestionIndex >= questionsBank.length) {
+      currentQuestionIndex = Math.max(0, questionsBank.length - 1);
+    }
+    saveQuestionsState();
+    renderQuestionsUI();
+  }
+
+  function clearAllQuestions() {
+    if (!confirm("هل تريد مسح قائمة الأسئلة المعروضة حالياً؟")) return;
+    questionsBank = [];
+    currentQuestionIndex = 0;
+    saveQuestionsState();
+    renderQuestionsUI();
+  }
+
+  function toggleAnswerBlur() {
+    hideAnswers = !hideAnswers;
+    renderQuestionsUI();
+  }
+
+  // ==================== REAL-TIME COUNTDOWN (SERVER-SYNCED) ====================
+  function renderTimerValue(sec) {
+    const adminTimer = document.getElementById("adminTimerText");
+    const playerTimer = document.getElementById("playerTimerText");
+    const timeUpLabel = document.getElementById("adminTimeUpLabel");
+
+    if (adminTimer) {
+      adminTimer.innerText = sec;
+      adminTimer.classList.toggle("timer-urgent", sec <= 10);
+    }
+    if (playerTimer) {
+      playerTimer.innerText = sec;
+      playerTimer.classList.toggle("timer-urgent", sec <= 10);
+    }
+    if (timeUpLabel) {
+      if (sec <= 0) timeUpLabel.classList.remove("hidden");
+      else timeUpLabel.classList.add("hidden");
+    }
+  }
+
+  function onTimerExpired() {
+    isTimeExpired = true;
+    if (!timeUpBeepPlayed) {
+      playBeep(320, 0.6);
+      timeUpBeepPlayed = true;
+    }
+
+    const btn = document.getElementById("buzzerBtn");
+    const status = document.getElementById("playerStatus");
+    if (btn) btn.disabled = false;
+    if (status) {
+      status.innerHTML = '<span style="color:#38bdf8; font-weight:bold; font-size:16px;">⏰ انتهى الوقت! الزرار متاح الآن للجميع — اضغط بسرعة!</span>';
+    }
+  }
+
+  function startRealTimeCountdown(endsAtMs, fallbackDurationSeconds) {
+    if (countdownInterval) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+    timeUpBeepPlayed = false;
+    isTimeExpired = false;
+
+    const totalSec = Math.max(1, Number(fallbackDurationSeconds) || 90);
+    const endTimeMs = (endsAtMs && Number(endsAtMs) > 0)
+      ? Number(endsAtMs)
+      : (getServerNow() + (totalSec * 1000));
+
+    function updateTick() {
+      const remainingMs = endTimeMs - getServerNow();
+      const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+      renderTimerValue(remainingSec);
+
+      if (remainingSec <= 0) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+        onTimerExpired();
+      }
+    }
+
+    updateTick();
+    countdownInterval = setInterval(updateTick, 200);
+  }
+
+  function stopRealTimeCountdown() {
+    if (countdownInterval) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+    }
+    activeBuzzKey = "";
+    currentWinnerId = "";
+    isTimeExpired = false;
+  }
+
+  function syncWinnerScoreBadge() {
+    const scoreEl = document.getElementById("adminWinnerScore");
+    if (!scoreEl || !currentWinnerId) return;
+    const p = cachedPlayersMap[currentWinnerId];
+    scoreEl.innerText = p ? p.score : "0";
+  }
+
+  function adjustWinnerScore(delta) {
+    if (!currentWinnerId) return;
+    updateScore(currentWinnerId, delta);
+  }
+
+  function renderPlayersLists() {
+    const homeScoreList = document.getElementById("homePlayersScoreList");
+    const manageList = document.getElementById("managePlayersList");
+    const shareAllBtn = document.getElementById("shareAllWhatsappBtn");
+    const resetAdminBtn = document.getElementById("resetAdminRoleBtn");
+    const adminTag = document.getElementById("activeAdminTag");
+
+    if (!homeScoreList || !manageList) return;
+
+    if (adminTag) {
+      if (playerId && cachedPlayersMap[playerId]) {
+        adminTag.innerText = "👑 أدمن: " + cachedPlayersMap[playerId].name;
+      } else if (currentAdminPlayerId && cachedPlayersMap[currentAdminPlayerId]) {
+        adminTag.innerText = "👑 الأدمن: " + cachedPlayersMap[currentAdminPlayerId].name;
+      } else {
+        adminTag.innerText = "👑 الأدمن";
+      }
+    }
+
+    homeScoreList.innerHTML = "";
+    manageList.innerHTML = "";
+
+    const ids = Object.keys(cachedPlayersMap);
+    if (shareAllBtn) {
+      shareAllBtn.classList.toggle("hidden", ids.length === 0);
+    }
+    if (resetAdminBtn) {
+      resetAdminBtn.classList.toggle("hidden", !currentAdminPlayerId);
+    }
+
+    if (ids.length === 0) {
+      homeScoreList.innerHTML = '<div class="status-text" style="padding:12px;">لا يوجد لاعبين حالياً.. أضف لاعبين من صفحة اللاعبين.</div>';
+      manageList.innerHTML = '<div class="status-text" style="padding:12px;">اكتب اسم اللاعب بالأعلى واضغط إضافة.</div>';
+      return;
+    }
+
+    ids.forEach(function(id) {
+      const p = cachedPlayersMap[id];
+      const isThisPlayerAdmin = (id === currentAdminPlayerId);
+      const baseUrl = window.location.href.split("?")[0];
+      const playerLink = baseUrl + "?player=" + id;
+      const crownBadge = isThisPlayerAdmin ? '<span class="admin-crown-badge">👑 أدمن</span>' : '';
+
+      const homeRow = document.createElement("div");
+      homeRow.className = "quick-score-row";
+      homeRow.innerHTML =
+        '<div class="quick-score-info">' +
+          '<span class="score-badge">' + p.score + '</span>' +
+          '<strong style="font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">' + p.name + '</strong>' +
+          crownBadge +
+        '</div>' +
+        '<div class="quick-score-btns">' +
+          '<button class="btn-success" onclick="updateScore(\'' + id + '\', 1)">+1</button>' +
+          '<button class="btn-danger" onclick="updateScore(\'' + id + '\', -1)">-1</button>' +
+        '</div>';
+      homeScoreList.appendChild(homeRow);
+
+      const manageRow = document.createElement("div");
+      manageRow.className = "manage-player-row" + (isThisPlayerAdmin ? " is-admin-row" : "");
+
+      const adminBtnHtml = isThisPlayerAdmin
+        ? '<button class="btn-admin-active" onclick="setAdminPlayer(\'\')">👑 الأدمن الحالي</button>'
+        : '<button class="btn-dark" onclick="setAdminPlayer(\'' + id + '\')">👑 تعيين كأدمن</button>';
+
+      manageRow.innerHTML =
+        '<div class="manage-player-top">' +
+          '<div><strong style="font-size: 17px;">' + p.name + '</strong>' + crownBadge + '</div>' +
+          '<span class="score-badge">النقاط: ' + p.score + '</span>' +
+        '</div>' +
+        '<div class="manage-player-actions">' +
+          adminBtnHtml +
+          '<button class="btn-whatsapp" onclick="shareWhatsApp(\'' + p.name.replace(/'/g, "\\'") + '\', \'' + playerLink + '\')">💬 واتساب</button>' +
+          '<button class="btn-warning" onclick="copyLink(\'' + playerLink + '\')">📋 نسخ</button>' +
+          '<button class="btn-dark" onclick="removePlayer(\'' + id + '\')" title="حذف اللاعب">🗑️</button>' +
+        '</div>';
+      manageList.appendChild(manageRow);
+    });
+  }
+
+  function initAdmin() {
+    roomRef.child("buzzer").on("value", function(snap) {
+      const data = snap.val();
+      if (data && data.winnerName) {
+        const buzzKey = String(data.winnerId) + "_" + String(data.buzzToken || "1");
+        currentWinnerId = String(data.winnerId || "");
+        document.getElementById("adminWinnerName").innerText = data.winnerName;
+        syncWinnerScoreBadge();
+        document.getElementById("adminWinnerBox").classList.remove("hidden");
+        document.getElementById("noWinnerBox").classList.add("hidden");
+
+        if (activeBuzzKey !== buzzKey) {
+          activeBuzzKey = buzzKey;
+          playBeep(880, 0.2);
+          startRealTimeCountdown(data.endsAt, data.duration || configuredDuration);
+          switchPage("home");
+        }
+      } else {
+        stopRealTimeCountdown();
+        document.getElementById("adminWinnerBox").classList.add("hidden");
+        document.getElementById("noWinnerBox").classList.remove("hidden");
+      }
+    });
+
+    roomRef.child("players").on("value", function(snap) {
+      cachedPlayersMap = snap.val() || {};
+      syncWinnerScoreBadge();
+      renderPlayersLists();
+    });
+  }
+
+  function shareWhatsApp(playerName, playerLink) {
+    const msg = "🎮 أهلاً يا " + playerName + "!\nادخل على رابط الجرس الخاص بيك في كازون الألعاب:\n" + playerLink;
+    const waUrl = "https://wa.me/?text=" + encodeURIComponent(msg);
+    window.open(waUrl, "_blank");
+  }
+
+  function shareAllLinksWhatsApp() {
+    const ids = Object.keys(cachedPlayersMap);
+    if (!ids.length) return;
+    const baseUrl = window.location.href.split("?")[0];
+    let lines = ["🎮 *روابط اللاعبين في كازون الألعاب:*", ""];
+    ids.forEach(function(id) {
+      const p = cachedPlayersMap[id];
+      lines.push("👤 *" + p.name + ":* " + baseUrl + "?player=" + id);
+    });
+    const waUrl = "https://wa.me/?text=" + encodeURIComponent(lines.join("\n"));
+    window.open(waUrl, "_blank");
+  }
+
+  function saveTimerDuration() {
+    const val = parseInt(document.getElementById("timerDurationInput").value, 10);
+    if (!val || val < 5) {
+      alert("اكتب عدد ثواني صحيح (5 ثواني على الأقل)");
+      return;
+    }
+    configuredDuration = val;
+    const homeBadge = document.getElementById("homeDurationBadge");
+    if (homeBadge) homeBadge.innerText = val;
+
+    roomRef.child("settings/timerDuration").set(val).then(function() {
+      const fb = document.getElementById("saveTimerFeedback");
+      if (fb) {
+        fb.innerText = "✓ تم الحفظ (" + val + "ث)";
+        setTimeout(function() { fb.innerText = ""; }, 2500);
+      }
+    });
+
+    if (activeBuzzKey) {
+      const now = getServerNow();
+      roomRef.child("buzzer").update({
+        duration: val,
+        startedAt: now,
+        endsAt: now + (val * 1000),
+        buzzToken: now
+      });
+    }
+  }
+
+  function quickSetTimer(seconds) {
+    document.getElementById("timerDurationInput").value = seconds;
+    saveTimerDuration();
+  }
+
+  function restartCurrentTimer() {
+    if (!activeBuzzKey) return;
+    const now = getServerNow();
+    roomRef.child("buzzer").update({
+      duration: configuredDuration,
+      startedAt: now,
+      endsAt: now + (configuredDuration * 1000),
+      buzzToken: now
+    });
+  }
+
+  function addPlayer() {
+    const input = document.getElementById("newPlayerName");
+    const name = input.value.trim();
+    if (!name) return;
+    const newId = "p_" + Date.now();
+    roomRef.child("players/" + newId).set({ name: name, score: 0 })
+      .then(function() { input.value = ""; });
+  }
+
+  function updateScore(id, delta) {
+    roomRef.child("players/" + id + "/score").transaction(function(current) {
+      return (current || 0) + delta;
+    });
+  }
+
+  function removePlayer(id) {
+    if (!confirm("هل تريد حذف هذا اللاعب؟")) return;
+    if (id === currentAdminPlayerId) {
+      setAdminPlayer("");
+    }
+    roomRef.child("players/" + id).remove();
+  }
+
+  function resetBuzzer() {
+    roomRef.child("buzzer").set(null);
+  }
+
+  function copyLink(link) {
+    navigator.clipboard.writeText(link);
+    alert("تم نسخ رابط اللاعب:\n" + link);
+  }
+
+  let currentPlayerName = localStorage.getItem("cached_name_" + playerId) || "";
+  if (currentPlayerName) {
+    document.getElementById("playerTitle").innerText = "أهلاً يا " + currentPlayerName;
+  }
+
+  function initPlayer(id) {
+    roomRef.child("players/" + id).on("value", function(snap) {
+      const p = snap.val();
+      if (!p) {
+        document.getElementById("playerTitle").innerText = "اللاعب غير موجود أو تم حذفه";
+        document.getElementById("buzzerBtn").disabled = true;
+        return;
+      }
+      currentPlayerName = p.name;
+      localStorage.setItem("cached_name_" + id, p.name);
+      document.getElementById("playerTitle").innerText = "أهلاً يا " + p.name;
+      document.getElementById("myScore").innerText = p.score;
+    });
+
+    roomRef.child("activeQuestion").on("value", function(snap) {
+      const qData = snap.val();
+      const qBox = document.getElementById("playerQuestionBox");
+      const qCounter = document.getElementById("playerQCounter");
+      const qCat = document.getElementById("playerQCategory");
+      const qText = document.getElementById("playerQuestionText");
+
+      if (qData && qData.q) {
+        qBox.classList.remove("hidden");
+        qCounter.innerText = "سؤال " + (qData.index || 1) + " من " + (qData.total || 1);
+        qCat.innerText = qData.cat || "عام";
+        qText.innerText = qData.q;
+      } else {
+        qBox.classList.add("hidden");
+      }
+    });
+
+    roomRef.child("buzzer").on("value", function(snap) {
+      const data = snap.val();
+      const btn = document.getElementById("buzzerBtn");
+      const status = document.getElementById("playerStatus");
+      const timerBox = document.getElementById("playerTimerBox");
+
+      if (data && data.winnerId) {
+        const buzzKey = String(data.winnerId) + "_" + String(data.buzzToken || "1");
+        btn.disabled = true;
+        timerBox.classList.remove("hidden");
+
+        if (activeBuzzKey !== buzzKey) {
+          activeBuzzKey = buzzKey;
+          startRealTimeCountdown(data.endsAt, data.duration || configuredDuration);
+        }
+
+        if (data.winnerId === id) {
+          status.innerHTML = '<span style="color:#34d399; font-weight:bold; font-size:18px;">🎉 أنت أول واحد ضغطت! جاوب دلوقتي!</span>';
+        } else {
+          status.innerHTML = '<span style="color:#fbbf24; font-weight:bold;">⛔ سبقك (' + data.winnerName + ') وضغط الأول!</span>';
+        }
+      } else {
+        stopRealTimeCountdown();
+        timerBox.classList.add("hidden");
+        btn.disabled = false;
+        status.innerText = "الزرار جاهز.. أول ما تعرف الإجابة اضغط بسرعة!";
+      }
+    });
+  }
+
+  function pressBuzzer() {
+    if (!currentPlayerName) return;
+    playBeep(750, 0.15);
+    const dur = configuredDuration || 90;
+    const now = getServerNow();
+    const endsAt = now + (dur * 1000);
+    const token = now + "_" + Math.floor(Math.random() * 10000);
+    const allowOverwrite = isTimeExpired;
+
+    roomRef.child("buzzer").transaction(function(current) {
+      if (current === null || allowOverwrite) {
+        return {
+          winnerId: playerId,
+          winnerName: currentPlayerName,
+          duration: dur,
+          startedAt: now,
+          endsAt: endsAt,
+          buzzToken: token
+        };
+      }
+      return;
+    });
+  }
+</script>
+</body>
+</html>
