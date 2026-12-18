@@ -1,28 +1,664 @@
-function startRealTimeCountdown(endsAtMs, fallbackDurationSeconds) {
-  if (countdownInterval) {
-    clearInterval(countdownInterval);
-    countdownInterval = null;
-  }
-  timeUpBeepPlayed = false;
-  isTimeExpired = false;
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>كازون الألعاب - لوحة التحكم</title>
 
-  const totalSec = Math.max(1, Number(fallbackDurationSeconds) || 90);
-  const endTimeMs = (endsAtMs && Number(endsAtMs) > 0)
-    ? Number(endsAtMs)
-    : (getServerNow() + (totalSec * 1000));
+  <!-- PWA & Mobile App Meta Tags -->
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="كازون الألعاب" />
+  <link id="dynamicManifest" rel="manifest" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" />
 
-  function updateTick() {
-    const remainingMs = endTimeMs - getServerNow();
-    const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
-    renderTimerValue(remainingSec);
-
-    if (remainingSec <= 0) {
-      clearInterval(countdownInterval);
-      countdownInterval = null;
-      onTimerExpired();
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://casino-al3ab-6196d-default-rtdb.firebaseio.com" crossorigin />
+  <style>
+    :root {
+      --bg: #090d16;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: rgba(255, 255, 255, 0.09);
+      --primary: #3b82f6;
+      --purple: #8b5cf6;
+      --success: #10b981;
+      --whatsapp: #25d366;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --radius: 18px;
     }
-  }
 
-  updateTick();
-  countdownInterval = setInterval(updateTick, 200);
-}
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      overflow-x: hidden;
+      width: 100%;
+    }
+
+    body {
+      margin: 0;
+      padding: 12px 12px 96px 12px;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* Install App Banner */
+    .install-banner {
+      background: linear-gradient(135deg, #1d4ed8, #4f46e5);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+    }
+
+    /* Top Header */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+    }
+    .app-title {
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .conn-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .conn-ok { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    .conn-err { background: rgba(239, 68, 68, 0.16); color: #f87171; }
+
+    /* Desktop Top Tabs */
+    .top-nav {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      background: var(--surface);
+      padding: 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Inputs & Buttons */
+    input[type="text"], input[type="number"], select {
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #0b1120;
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      max-width: 100%;
+    }
+    input[type="text"]:focus, input[type="number"]:focus, select:focus {
+      border-color: var(--primary);
+    }
+    input[type="text"] { width: 100%; }
+    input[type="number"] { width: 76px; text-align: center; font-weight: 800; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      min-height: 44px;
+      font-size: 14px;
+      font-weight: 700;
+      transition: transform 0.12s, opacity 0.15s;
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    button:active:not(:disabled) { transform: scale(0.96); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary { background: var(--primary); }
+    .btn-purple { background: linear-gradient(135deg, #8b5cf6, #6d28d9); }
+    .btn-success { background: var(--success); }
+    .btn-whatsapp { background: var(--whatsapp); color: #052e16; font-weight: 800; }
+    .btn-danger { background: var(--danger); }
+    .btn-warning { background: var(--warning); color: #000; }
+    .btn-admin-active { background: linear-gradient(135deg, #f59e0b, #d97706); color: #000; font-weight: 900; }
+    .btn-dark { background: var(--surface-2); border: 1px solid var(--border); }
+    .btn-white { background: #fff; color: #0f172a; font-weight: 800; }
+    .btn-sm { padding: 7px 11px; min-height: 36px; font-size: 13px; border-radius: 10px; }
+
+    /* Top Question Banner on Home Page */
+    .home-question-banner {
+      background: linear-gradient(160deg, #172554, #0f172a);
+      border: 1.5px solid rgba(59, 130, 246, 0.55);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+    .cat-tag {
+      display: inline-block;
+      background: rgba(139, 92, 246, 0.25);
+      color: #ddd6fe;
+      border: 1px solid rgba(139, 92, 246, 0.4);
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .admin-crown-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      margin-right: 6px;
+    }
+    .question-text {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.6;
+      margin: 10px 0;
+      color: #fff;
+      word-wrap: break-word;
+    }
+    .answer-box {
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      border-radius: 12px;
+      padding: 10px 14px;
+      color: #34d399;
+      font-size: 16px;
+      font-weight: 800;
+      word-wrap: break-word;
+    }
+    .answer-blur { filter: blur(7px); user-select: none; cursor: pointer; }
+
+    .broadcast-control-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(9, 13, 22, 0.65);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 12px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .q-nav-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Winner Box */
+    .winner-box {
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #000;
+      padding: 18px 14px;
+      border-radius: 16px;
+      text-align: center;
+      animation: pop 0.22s ease;
+    }
+    .timer-display {
+      font-size: 54px;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      padding: 8px 26px;
+      border-radius: 16px;
+      background: #090d16;
+      color: #fff;
+      display: inline-block;
+      margin: 8px 0;
+      border: 2px solid rgba(0, 0, 0, 0.4);
+      min-width: 145px;
+      text-align: center;
+      line-height: 1.1;
+    }
+    .timer-urgent {
+      color: #fca5a5 !important;
+      border-color: #ef4444 !important;
+      animation: pulse 0.8s infinite;
+    }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    @keyframes pop { from { transform: scale(0.95); } to { transform: scale(1); } }
+
+    .winner-score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(9, 13, 22, 0.85);
+      color: #fff;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .winner-score-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .winner-score-actions button {
+      font-size: 16px;
+      font-weight: 900;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+    .winner-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* Quick Score Row on Home Page */
+    .quick-score-row {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      border-radius: 14px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .quick-score-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .score-badge {
+      background: var(--primary);
+      padding: 4px 13px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 16px;
+      white-space: nowrap;
+    }
+    .quick-score-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .quick-score-btns button {
+      width: 48px;
+      height: 42px;
+      padding: 0;
+      font-size: 16px;
+      font-weight: 900;
+    }
+
+    /* Horizontal Scroll Chips */
+    .chips-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .chips-row::-webkit-scrollbar { display: none; }
+    .chip-btn {
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 8px 13px;
+      min-height: 38px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .chip-btn.highlight {
+      background: rgba(59, 130, 246, 0.2);
+      border-color: rgba(59, 130, 246, 0.5);
+      color: #93c5fd;
+    }
+
+    /* AI Generator Form */
+    .ai-form-box {
+      background: #0b1120;
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+    }
+    .ai-row-1 {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .ai-row-1 select:first-child { flex: 1 1 180px; }
+    .ai-row-2 { display: flex; gap: 8px; }
+    .ai-row-2 input { flex: 1; min-width: 0; }
+
+    .q-list-item {
+      background: #0b1120;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+      border-right: 4px solid #334155;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .q-list-item.current {
+      border-right-color: var(--primary);
+      background: #141e33;
+    }
+
+    /* Players Management Page */
+    .manage-player-row {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      border-radius: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .manage-player-row.is-admin-row {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: linear-gradient(160deg, #1c1917, #0b1120);
+    }
+    .manage-player-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .manage-player-actions {
+      display: grid;
+      grid-template-columns: 1.3fr 1.2fr 0.9fr auto;
+      gap: 6px;
+    }
+    .manage-player-actions button {
+      min-height: 40px;
+      padding: 6px 8px;
+      font-size: 13px;
+    }
+
+    /* Mobile Bottom Navigation Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(17, 24, 39, 0.97);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      gap: 6px;
+      z-index: 100;
+    }
+    .nav-tab {
+      background: transparent;
+      color: var(--muted);
+      flex-direction: column;
+      gap: 3px;
+      padding: 6px 2px;
+      min-height: 50px;
+      font-size: 11px;
+      border-radius: 12px;
+    }
+    .nav-tab.active {
+      background: rgba(59, 130, 246, 0.22);
+      color: #60a5fa;
+    }
+    .nav-icon { font-size: 18px; line-height: 1; }
+
+    @media (min-width: 768px) {
+      body { padding: 20px; }
+      .bottom-nav { display: none !important; }
+      .top-nav { display: grid; }
+      .top-nav .nav-tab {
+        flex-direction: row;
+        font-size: 14px;
+        min-height: 44px;
+      }
+    }
+
+    /* Player View */
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px 16px;
+      text-align: center;
+      max-width: 460px;
+      margin: 8px auto;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+    .player-question-box {
+      background: linear-gradient(160deg, #172554, #0b1120);
+      border: 1.5px solid rgba(59, 130, 246, 0.5);
+      border-radius: 16px;
+      padding: 14px;
+      margin-top: 16px;
+      text-align: right;
+    }
+    .player-question-text {
+      font-size: 18px;
+      font-weight: 800;
+      line-height: 1.6;
+      color: #fff;
+      margin: 8px 0 0 0;
+      word-wrap: break-word;
+    }
+    .buzzer-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 22px 0;
+    }
+    #buzzerBtn {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #f87171, #dc2626 55%, #7f1d1d);
+      box-shadow: 0 14px 0 #7f1d1d, 0 22px 40px rgba(239, 68, 68, 0.45);
+      font-size: 26px;
+      font-weight: 900;
+      animation: readyGlow 2s infinite;
+    }
+    @keyframes readyGlow {
+      0%, 100% { box-shadow: 0 14px 0 #7f1d1d, 0 18px 30px rgba(239, 68, 68, 0.35); }
+      50% { box-shadow: 0 14px 0 #7f1d1d, 0 22px 48px rgba(239, 68, 68, 0.65); }
+    }
+    #buzzerBtn:active:not(:disabled) {
+      transform: translateY(10px);
+      box-shadow: 0 4px 0 #7f1d1d;
+    }
+    #buzzerBtn:disabled {
+      animation: none;
+      background: #334155;
+      color: #94a3b8;
+      box-shadow: 0 8px 0 #1e293b;
+      cursor: not-allowed;
+    }
+
+    .hidden { display: none !important; }
+    .status-text { color: var(--muted); font-size: 15px; text-align: center; line-height: 1.5; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Install App Banner -->
+  <div id="installAppBanner" class="install-banner hidden">
+    <div style="font-size:13px; line-height:1.4;">
+      <strong>📲 ثبّت كازون الألعاب على موبايلك</strong><br/>
+      <span style="opacity:0.9;">افتح الداشبورد كتطبيق مستقل بملء الشاشة</span>
+    </div>
+    <button id="installAppBtn" class="btn-white btn-sm" onclick="triggerInstallPWA()">تثبيت الآن</button>
+  </div>
+
+  <!-- ADMIN VIEW -->
+  <div id="adminView">
+    <!-- Top Header -->
+    <div class="app-header">
+      <div class="app-title">
+        <span>🎮 كازون الألعاب</span>
+        <span id="activeAdminTag" class="admin-crown-badge">👑 الأدمن</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:6px;">
+        <button id="headerInstallBtn" class="btn-primary btn-sm hidden" onclick="triggerInstallPWA()">📲 تثبيت</button>
+        <span id="connStatus" class="conn-badge">جاري الاتصال...</span>
+      </div>
+    </div>
+
+    <!-- Desktop Top Navigation -->
+    <nav class="top-nav">
+      <button class="nav-tab active" data-page="home" onclick="switchPage('home')">
+        <span class="nav-icon">🏠</span>
+        <span>الرئيسية</span>
+      </button>
+      <button class="nav-tab" data-page="timer" onclick="switchPage('timer')">
+        <span class="nav-icon">⏱️</span>
+        <span>إعدادات التايمر</span>
+      </button>
+      <button class="nav-tab" data-page="questions" onclick="switchPage('questions')">
+        <span class="nav-icon">🤖</span>
+        <span>توليد الأسئلة (<span class="q-badge-count">0</span>)</span>
+      </button>
+      <button class="nav-tab" data-page="players" onclick="switchPage('players')">
+        <span class="nav-icon">👥</span>
+        <span>اللاعبين</span>
+      </button>
+    </nav>
+
+    <!-- ==================== PAGE 1: HOME (LIVE CONTROL) ==================== -->
+    <div id="page-home" class="admin-page">
+      <div class="home-question-banner">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span id="homeQCounter" style="background:var(--primary); padding:3px 10px; border-radius:999px; font-size:12px; font-weight:800;">لا توجد أسئلة</span>
+            <span id="homeQCategory" class="cat-tag hidden">عام</span>
+          </div>
+          <button class="btn-dark btn-sm" onclick="toggleAnswerBlur()" title="إخفاء/إظهار الإجابة">👁️ الإجابة</button>
+        </div>
+
+        <div id="homeQuestionBody">
+          <div id="homeQuestionText" class="question-text">لم يتم توليد أسئلة بعد..</div>
+          <div id="homeAnswerBox" class="answer-box hidden">
+            ✅ الإجابة: <span id="homeAnswerText">---</span>
+          </div>
+
+          <!-- Admin Control Bar for Showing/Hiding Question on Player Screens -->
+          <div id="broadcastControlBar" class="broadcast-control-bar hidden">
+            <span id="broadcastStatusLabel" style="font-size:13px; color:var(--muted); font-weight:700;">
+              🙈 السؤال مخفي حالياً عن شاشة اللاعبين
+            </span>
+            <button id="broadcastToggleBtn" class="btn-primary btn-sm" onclick="toggleQuestionBroadcast()">
+              👁️ عرض السؤال للاعبين
+            </button>
+          </div>
+
+          <div id="homeQNav" class="q-nav-grid hidden">
+            <button class="btn-dark" onclick="prevQuestion()">➡️ السابق</button>
+            <button class="btn-primary" onclick="nextQuestionAndReset()">التالي + تصفير الجرس ⬅️</button>
+          </div>
+          <div id="homeEmptyQBtn" style="margin-top:8px;">
+            <button class="btn-purple" style="width:100%;" onclick="switchPage('questions')">✨ انتقل لتوليد الأسئلة الآن</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Buzzer Winner & Live Timer -->
+      <div class="card">
+        <div class="section-header" style="margin-bottom:10px;">
+          <h3 class="section-title">🔔 الجرس والعداد</h3>
+          <span style="font-size:12px; color:var(--muted);">مدة الإجابة: <strong id="homeDurationBadge" style="color:#fff;">90</strong>ث</span>
+        </div>
+
+        <div id="adminWinnerBox" class="winner-box hidden">
+          <div style="font-size: 13px; font-weight: 800; opacity: 0.85;">أول واحد ضغط الجرس</div>
+          <div id="adminWinnerName" style="font-size: 32px; font-weight: 900; margin: 2px 0;">---</div>
+          <div>
+            <span class="winner-score-pill">نقاطه الحالية: <span id="adminWinnerScore">0</span></span>
+          </div>
+          <div>
+            <div id="adminTimerText" class="timer-display">90</div>
+          </div>
+          <div id="adminTimeUpLabel" class="hidden" style="font-weight:900; font-size:14px; color:#7f1d1d; background:rgba(255,255,255,0.45); padding:6px 10px; border-radius:10px; margin-top:4px;">
+            ⏰ انتهى الوقت! الزرار مفتوح لباقي اللاعبين
+          </div>
+
+          <div class="winner-score-actions">
+            <button class="btn-success" onclick="adjustWinnerScore(1
